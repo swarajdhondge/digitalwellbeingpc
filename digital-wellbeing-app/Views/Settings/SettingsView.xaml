@@ -328,6 +328,8 @@
                                        Style="{StaticResource Pulse.Muted}" Margin="0,2,0,0" TextWrapping="Wrap"/>
                         </StackPanel>
                         <ComboBox x:Name="DeviceTypeOverrideCombo" Grid.Column="1" Width="160" VerticalAlignment="Center"
+                                  Foreground="{DynamicResource Ink}" Background="{DynamicResource Card2}"
+                                  BorderBrush="{DynamicResource Border}"
                                   AutomationProperties.AutomationId="DeviceTypeOverrideCombo"
                                   SelectionChanged="DeviceTypeOverrideCombo_SelectionChanged">
                             <ComboBoxItem Content="{l:Loc Settings_AutoDetect}" Tag=""/>

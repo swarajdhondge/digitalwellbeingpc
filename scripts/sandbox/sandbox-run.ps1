@@ -404,6 +404,10 @@ function Check-Pending {
   $rn = Ui-Find 'RestartNowButton'
   $okCard = $el -and -not $el.Current.IsOffscreen -and $rn -and -not $rn.Current.IsOffscreen
   Write-Result $(if ($okCard) { 'PASS' } else { 'FAIL' }) 'pending-updates-card' "dropdown on screen=$([bool]($el -and -not $el.Current.IsOffscreen)), Restart now row on screen=$([bool]($rn -and -not $rn.Current.IsOffscreen)); picture pending-updates-card"
+  # The Hearing card's Device type dropdown must be as readable as the others (dark theme).
+  $dt = Scroll-To 'DeviceTypeOverrideCombo'; Start-Sleep 1
+  Shot 'pending-hearing-device-type'
+  Write-Result $(if ($dt -and -not $dt.Current.IsOffscreen) { 'PASS' } else { 'FAIL' }) 'pending-hearing-dropdown' "Device type dropdown on screen=$([bool]($dt -and -not $dt.Current.IsOffscreen)); picture pending-hearing-device-type"
   # Light theme: scroll to the top, click Light, come back to the card.
   for ($i = 0; $i -lt 60; $i++) { Wheel -5 }
   $lr = Ui-Find 'LightRadio'; if ($lr) { Ui-Click $lr; Start-Sleep 2 }
