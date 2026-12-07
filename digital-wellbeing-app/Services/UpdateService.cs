@@ -14,6 +14,24 @@ namespace digital_wellbeing_app.Services
         private const string GitHubRepoUrl = "https://github.com/swarajdhondge/digitalwellbeingpc";
         private readonly UpdateManager? _updateManager;
 
+        /// <summary>
+        /// Test runs only: a local folder or web address to take updates from instead of GitHub.
+        /// It needs both this variable and <c>PULSE_TEST_MODE=1</c> (see <see cref="TestNotifyRequest"/>).
+        /// Only the test scripts set them, never Pulse or its installers.
+        /// </summary>
+        public const string TestFeedVariable = "PULSE_TEST_UPDATE_FEED";
+
+        /// <summary>GitHub, unless a test run asks for its own feed.</summary>
+        internal static IUpdateSource CreateSource(string? testMode, string? testFeed)
+        {
+            if (testMode != "1" || string.IsNullOrWhiteSpace(testFeed))
+                return new GithubSource(GitHubRepoUrl, null, false);
+            LogService.Info("Test mode: taking updates from the test feed");
+            return System.IO.Directory.Exists(testFeed)
+                ? new SimpleFileSource(new System.IO.DirectoryInfo(testFeed))
+                : new SimpleWebSource(testFeed);
+        }
+
         public UpdateService()
         {
             if (PackagedAppInfo.IsPackaged)
@@ -30,7 +48,9 @@ namespace digital_wellbeing_app.Services
 
             try
             {
-                _updateManager = new UpdateManager(new GithubSource(GitHubRepoUrl, null, false));
+                _updateManager = new UpdateManager(CreateSource(
+                    System.Environment.GetEnvironmentVariable(TestNotifyRequest.ModeVariable),
+                    System.Environment.GetEnvironmentVariable(TestFeedVariable)));
                 if (!_updateManager.IsInstalled)
                 {
                     _updateManager = null;

@@ -211,6 +211,64 @@ function Check-Upgrade {
   Write-Result $(if ($keptSettings -and $sameApps) { 'PASS' } else { 'FAIL' }) 'upgrade-data' "settings kept=$keptSettings, every seeded row of 'pulse apps --week' unchanged=$sameApps"
 }
 
+# Starts Pulse like Windows does at sign-in (--startup) and points it at a test feed folder (see TESTING.md, test-only switches).
+function Start-PulseFeed([string]$feed) {
+  $env:PULSE_TEST_MODE = '1'; $env:PULSE_TEST_UPDATE_FEED = $feed
+  Start-Process $appExe -ArgumentList '--startup'
+  Remove-Item Env:\PULSE_TEST_MODE, Env:\PULSE_TEST_UPDATE_FEED
+}
+function Exe-Version { return (Get-Item $appExe -ErrorAction SilentlyContinue).VersionInfo.ProductVersion }
+function Wait-Version([string]$like, [int]$seconds) {
+  for ($i = 0; $i -lt $seconds; $i++) { if ((Exe-Version) -like $like -and (Get-Process DigitalWellbeing -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 })) { return $true }; Start-Sleep 1 }
+  return $false
+}
+function Invoke-El($el) { $el.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke() }
+function Scroll-To($el) { try { $el.GetCurrentPattern([Windows.Automation.ScrollItemPattern]::Pattern).ScrollIntoView() } catch { Log "scroll: $_" }; Start-Sleep 1 }
+
+# Mode "Download and ask me", then "Install automatically", against the test feeds mapped as feed and feed2.
+function Check-Update {
+  $v1 = Install-Pulse "$inRoot\new\Setup.exe"
+  if (-not $v1) { Write-Result 'FAIL' 'update-install' 'Setup.exe did not install Pulse'; return }
+  Write-Result 'PASS' 'update-install' "old version $v1"
+  Fresh-State; Write-Settings @{ FirstRunCompleted = $true; UpdateMode = 'DownloadAndAsk' }
+  $w = Wait-Toast 180 { Start-PulseFeed "$desk\feed" }
+  Shot 'update-ready-toast'
+  Write-Result $(if ($w -ge 0) { 'PASS' } else { 'FAIL' }) 'update-ask-notification' "sign-in start (--startup), notification after ${w}s"
+  if ($w -lt 0) { return }
+  Start-Sleep 12
+  Click-NotificationCenter
+  $null = Wait-Pulse-Window 30; Place-Pulse
+  $row = $null; for ($i = 0; $i -lt 10 -and -not $row; $i++) { $row = Ui-Find 'RestartNowButton'; if (-not $row) { Start-Sleep 1 } }
+  if ($row) { Scroll-To $row }
+  Shot 'update-settings'
+  $okS = ((Pulse-Title) -eq 'Settings') -and [bool]$row -and (Exists-El 'UpdateModeCombo')
+  Write-Result $(if ($okS) { 'PASS' } else { 'FAIL' }) 'update-ask-settings' "click opened title='$(Pulse-Title)', Restart now row=$([bool]$row), Updates dropdown=$(Exists-El 'UpdateModeCombo')"
+  if (-not $row) { return }
+  Invoke-El $row
+  $okR = Wait-Version '2.5.2*' 120
+  $null = Wait-Pulse-Window 30; Place-Pulse; Start-Sleep 3
+  Shot 'update-restarted'
+  Write-Result $(if ($okR) { 'PASS' } else { 'FAIL' }) 'update-ask-restart' "after Restart now: installed version $(Exe-Version), Pulse running with a window=$okR"
+
+  # Install automatically: download in the background, install when Pulse quits, say so after the next start.
+  Kill-Pulse
+  Write-Settings @{ FirstRunCompleted = $true; UpdateMode = 'Automatic' }
+  Start-PulseFeed "$desk\feed2"
+  $got = $false
+  for ($i = 0; $i -lt 150; $i++) { if (@(Pulse-Log | Select-String 'downloaded in the background').Count -ge 2) { $got = $true; break }; if ($i % 15 -eq 0) { Nudge }; Start-Sleep 2 }
+  Write-Result $(if ($got) { 'PASS' } else { 'FAIL' }) 'update-auto-download' "background download logged=$got, version still $(Exe-Version)"
+  if (-not $got) { return }
+  $null = Run-Cli @('stop')
+  $okI = $false; for ($i = 0; $i -lt 120; $i++) { if ((Exe-Version) -like '2.5.3*') { $okI = $true; break }; Start-Sleep 1 }
+  Write-Result $(if ($okI) { 'PASS' } else { 'FAIL' }) 'update-auto-install' "after quitting Pulse the installed version is $(Exe-Version)"
+  $w = Wait-Toast 150 { Start-Pulse -NoWait }
+  Shot 'update-installed-toast'
+  $null = Wait-Pulse-Window 30; Place-Pulse
+  Click-NotificationCenter
+  Shot 'update-installed-after-click'
+  Write-Result $(if ($w -ge 0 -and $okI) { 'PASS' } else { 'FAIL' }) 'update-auto-installed-notification' "'installed' notification after ${w}s; title after click='$(Pulse-Title)'; version $(Exe-Version)"
+}
+
 try {
   Disable-Dnd
   foreach ($c in $job.Checks) {
@@ -223,6 +281,7 @@ try {
         'ui'       { Check-Ui }
         'msix'     { Check-Msix }
         'upgrade'  { Check-Upgrade }
+        'update'   { Check-Update }
       }
     } catch { Write-Result 'FAIL' $c "error: $_ $($_.ScriptStackTrace)" }
   }
