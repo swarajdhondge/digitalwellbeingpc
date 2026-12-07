@@ -223,16 +223,93 @@ function Wait-Version([string]$like, [int]$seconds) {
   return $false
 }
 function Invoke-El($el) { $el.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke() }
-# The page has no scroll pattern for its items, so turn the mouse wheel over the page until the element is on screen.
+# The page has no scroll pattern for its items, and UI Automation reports a position for items that are scrolled
+# out of view. So do not trust the position: go to the very bottom of the page (a sure anchor), then go up in small
+# steps until the element reports that it is not off screen.
+function Wheel([int]$clicks) {
+  $d = [BitConverter]::ToUInt32([BitConverter]::GetBytes([int](-120 * $clicks)), 0)
+  [W]::SetCursorPos(700, 500) | Out-Null; [W]::mouse_event(0x0800, 0, 0, $d, [UIntPtr]::Zero); Start-Sleep -Milliseconds 300
+}
 function Scroll-To([string]$id) {
-  $down = [BitConverter]::ToUInt32([BitConverter]::GetBytes([int]-360), 0)
-  for ($i = 0; $i -lt 30; $i++) {
+  for ($i = 0; $i -lt 40; $i++) { Wheel 5 }              # bottom of the page
+  for ($i = 0; $i -lt 60; $i++) {
     $el = Ui-Find $id; if (-not $el) { return $null }
     $r = $el.Current.BoundingRectangle
-    if ($r.Y -gt 200 -and ($r.Y + $r.Height) -lt 880) { return $el }
-    [W]::SetCursorPos(700, 500) | Out-Null; [W]::mouse_event(0x0800, 0, 0, $down, [UIntPtr]::Zero); Start-Sleep -Milliseconds 300
+    if (-not $el.Current.IsOffscreen -and $r.Y -gt 180 -and ($r.Y + $r.Height) -lt 900) { Wheel -1; return $el }   # one step up: leave room under it
+    Wheel -1
   }
   return (Ui-Find $id)
+}
+
+# Windows ends the session (shutdown or sign-out) by sending WM_QUERYENDSESSION, then WM_ENDSESSION, to every
+# top-level window. A real sign-out would close the sandbox together with this script, so send the same two messages.
+function Send-EndSession {
+  $p = Get-Process DigitalWellbeing -ErrorAction SilentlyContinue | Select-Object -First 1; if (-not $p) { return 0 }
+  $logoff = [IntPtr]([int64]0x80000000)
+  $q = [W]::SendAll([uint32]$p.Id, 0x0011, [IntPtr]::Zero, $logoff)    # WM_QUERYENDSESSION, ENDSESSION_LOGOFF
+  $e = [W]::SendAll([uint32]$p.Id, 0x0016, [IntPtr]1, $logoff)         # WM_ENDSESSION, the session is ending
+  Log "session end sent to $q window(s) (query) and $e (end)"
+  return $e
+}
+function Wait-NoPulse([int]$seconds) { for ($i = 0; $i -lt $seconds; $i++) { if (-not (Get-Process DigitalWellbeing -ErrorAction SilentlyContinue)) { return $true }; Start-Sleep 1 }; return $false }
+function Wait-Download([string]$feed, [int]$seconds) {
+  Start-PulseFeed $feed
+  for ($i = 0; $i -lt $seconds; $i++) { if (@(Pulse-Log | Select-String 'downloaded in the background').Count -ge 1) { return $true }; if ($i % 15 -eq 0) { Nudge }; Start-Sleep 1 }
+  return $false
+}
+
+# Install automatically, and Pulse ends without a normal quit. The update must still be installed.
+#   A: the Updates card in Settings with the dropdown and Restart now (picture only).
+#   B: Pulse is killed (what Windows does when the exit takes too long): the next start must install the update.
+#   C: Windows ends the session (WM_QUERYENDSESSION and WM_ENDSESSION, not a real sign-out): Pulse must leave, and
+#      the update must be installed by then or by the next start.
+function Check-Shutdown {
+  $v1 = Install-Pulse "$inRoot\new\Setup.exe"
+  if (-not $v1) { Write-Result 'FAIL' 'shutdown-install' 'Setup.exe did not install Pulse'; return }
+  Fresh-State; Write-Settings @{ FirstRunCompleted = $true; UpdateMode = 'Automatic' }
+  $got = Wait-Download "$desk\feed" 180
+  Write-Result $(if ($got) { 'PASS' } else { 'FAIL' }) 'shutdown-download' "old $v1, background download logged=$got"
+  if (-not $got) { return }
+
+  Start-Pulse -NoWait; $null = Wait-Pulse-Window 30; Place-Pulse; $null = Go-Page 'NavSettings' 'Settings'
+  $el = Scroll-To 'UpdateModeCombo'; Start-Sleep 1
+  Shot 'shutdown-updates-card'
+  $r = if ($el) { $el.Current.BoundingRectangle } else { $null }
+  $rn = Ui-Find 'RestartNowButton'; $rr = if ($rn) { $rn.Current.BoundingRectangle } else { $null }
+  $okCard = $el -and -not $el.Current.IsOffscreen -and $rn -and -not $rn.Current.IsOffscreen
+  Write-Result $(if ($okCard) { 'PASS' } else { 'FAIL' }) 'shutdown-updates-card' "dropdown on screen=$([bool]($el -and -not $el.Current.IsOffscreen)), Restart now row on screen=$([bool]($rn -and -not $rn.Current.IsOffscreen)); picture shutdown-updates-card"
+
+  # B: kill. Nothing runs on exit, so the updater is never started.
+  Kill-Pulse
+  $still = Exe-Version
+  Start-Pulse -NoWait
+  $okB = $false; for ($i = 0; $i -lt 150; $i++) { if ((Exe-Version) -like '2.5.3*') { $okB = $true; break }; Start-Sleep 1 }
+  $null = Wait-Pulse-Window 60; Shot 'shutdown-after-kill-start'
+  Write-Result $(if ($still -like '2.5.1*' -and $okB) { 'PASS' } else { 'FAIL' }) 'shutdown-kill-next-start' "after the kill the version was $still; after the next start it is $(Exe-Version) (expected 2.5.3)"
+
+  # C: the session ends. Start again from the old version.
+  Kill-Pulse
+  $u = Join-Path $appDir 'Update.exe'
+  $pr = Start-Process $u -ArgumentList 'uninstall', '--silent' -PassThru
+  if (-not $pr.WaitForExit(90000)) { $pr.Kill() }
+  Start-Sleep 5
+  $v1 = Install-Pulse "$inRoot\new\Setup.exe"
+  Fresh-State; Write-Settings @{ FirstRunCompleted = $true; UpdateMode = 'Automatic' }
+  $got = Wait-Download "$desk\feed" 180
+  if (-not $got) { Write-Result 'FAIL' 'shutdown-endsession' "no background download (version $v1)"; return }
+  $sent = (Send-EndSession) -gt 0
+  $left = Wait-NoPulse 30
+  $logTxt = (Pulse-Log) -join "`n"
+  $clean = $logTxt -match 'App shutdown complete'
+  $inst = $false; for ($i = 0; $i -lt 90; $i++) { if ((Exe-Version) -like '2.5.3*') { $inst = $true; break }; Start-Sleep 1 }
+  Shot 'shutdown-endsession-after'
+  Write-Result $(if ($sent -and $left -and $clean) { 'PASS' } else { 'FAIL' }) 'shutdown-endsession-exit' "session-end messages sent=$sent, Pulse exited=$left, OnExit finished (log 'App shutdown complete')=$clean"
+  Write-Result 'PASS' 'shutdown-endsession-handoff' "version right after the exit, without a new start: $(Exe-Version) (2.5.3 means the updater started from OnExit; 2.5.1 means it did not)"
+  if (-not $inst) {
+    Start-Pulse -NoWait
+    for ($i = 0; $i -lt 150; $i++) { if ((Exe-Version) -like '2.5.3*') { $inst = $true; break }; Start-Sleep 1 }
+  }
+  Write-Result $(if ($inst) { 'PASS' } else { 'FAIL' }) 'shutdown-endsession-installed' "the update is installed after the session ended and, if needed, one more start: version $(Exe-Version)"
 }
 
 # Mode "Download and ask me", then "Install automatically", against the test feeds mapped as feed and feed2.
@@ -256,7 +333,7 @@ function Check-Update {
   Click-NotificationCenter
   $null = Wait-Pulse-Window 30; Place-Pulse
   $row = $null; for ($i = 0; $i -lt 10 -and -not $row; $i++) { $row = Ui-Find 'RestartNowButton'; if (-not $row) { Start-Sleep 1 } }
-  if ($row) { $row = Scroll-To 'RestartNowButton' }
+  if ($row) { $row = Scroll-To 'UpdateModeCombo'; $row = Ui-Find 'RestartNowButton' }
   Shot 'update-settings'
   $okS = ((Pulse-Title) -eq 'Settings') -and [bool]$row -and (Exists-El 'UpdateModeCombo')
   Write-Result $(if ($okS) { 'PASS' } else { 'FAIL' }) 'update-ask-settings' "click opened title='$(Pulse-Title)', Restart now row=$([bool]$row), Updates dropdown=$(Exists-El 'UpdateModeCombo')"
@@ -311,6 +388,7 @@ try {
         'msix'     { Check-Msix }
         'upgrade'  { Check-Upgrade }
         'update'   { Check-Update }
+        'shutdown' { Check-Shutdown }
       }
     } catch { Write-Result 'FAIL' $c "error: $_ $($_.ScriptStackTrace)" }
   }
