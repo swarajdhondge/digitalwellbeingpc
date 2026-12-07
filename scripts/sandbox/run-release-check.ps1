@@ -11,6 +11,7 @@
     ui        the FlaUI shell tests against the installed app
     msix      the Store package (needs -Msix)
     upgrade   old Setup.exe -> new Setup.exe over it, data kept (needs -Previous)
+    dropdowns the shared dropdown style, closed and open, in the dark and the light theme
     pending   Download and ask me: a downloaded update waits for the click after a quit and a new start (needs -Feed)
     shutdown  a downloaded update is installed after Pulse is killed or told that Windows ends the session (needs -Feed)
     update    Pulse updates itself from a local test feed: -Setup is the old version, -Feed a folder with the newer
@@ -41,7 +42,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $sandboxDir = $PSScriptRoot
 $repoRoot = Split-Path (Split-Path $sandboxDir)
-$known = 'smoke', 'alerts', 'tracking', 'ui', 'msix', 'upgrade', 'update', 'shutdown', 'pending'
+$known = 'smoke', 'alerts', 'tracking', 'ui', 'msix', 'upgrade', 'update', 'shutdown', 'pending', 'dropdowns'
 $list = @($Checks -split '[,\s]+' | Where-Object { $_ })
 foreach ($c in $list) { if ($c -notin $known) { throw "Unknown check '$c'. Known: $($known -join ', ')" } }
 if ('upgrade' -in $list -and -not $Previous) { throw 'The upgrade check needs -Previous <release tag>.' }

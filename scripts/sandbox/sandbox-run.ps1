@@ -408,12 +408,37 @@ function Check-Pending {
   $dt = Scroll-To 'DeviceTypeOverrideCombo'; Start-Sleep 1
   Shot 'pending-hearing-device-type'
   Write-Result $(if ($dt -and -not $dt.Current.IsOffscreen) { 'PASS' } else { 'FAIL' }) 'pending-hearing-dropdown' "Device type dropdown on screen=$([bool]($dt -and -not $dt.Current.IsOffscreen)); picture pending-hearing-device-type"
-  # Light theme: scroll to the top, click Light, come back to the card.
-  for ($i = 0; $i -lt 60; $i++) { Wheel -5 }
-  $lr = Ui-Find 'LightRadio'; if ($lr) { Ui-Click $lr; Start-Sleep 2 }
-  $null = Scroll-To 'UpdateModeCombo'; Start-Sleep 1
-  Shot 'pending-updates-card-light'
-  Write-Result $(if ($lr) { 'PASS' } else { 'FAIL' }) 'pending-light-theme' "Light radio found=$([bool]$lr); picture pending-updates-card-light"
+}
+
+# One dropdown, closed and open, as a picture. Pulse must be on the page that holds it.
+function Shot-Dropdown([string]$id, [string]$name) {
+  $el = Scroll-To $id
+  if (-not $el -or $el.Current.IsOffscreen) { Write-Result 'FAIL' "dd-$name" "dropdown $id not on screen"; return }
+  Start-Sleep 1; Shot "dd-$name-closed"
+  Ui-Click $el; Start-Sleep 2; Shot "dd-$name-open"
+  Press-Keys @(0x1B); Start-Sleep 1
+  Write-Result 'PASS' "dd-$name" "$id closed and open; pictures dd-$name-closed, dd-$name-open"
+}
+
+# The shared dropdown style, in the dark and the light theme. The theme is set in settings.json before Pulse starts.
+function Check-Dropdowns {
+  $v1 = Install-Pulse "$inRoot\new\Setup.exe"
+  if (-not $v1) { Write-Result 'FAIL' 'dd-install' 'Setup.exe did not install Pulse'; return }
+  foreach ($theme in 'Dark', 'Light') {
+    $t = $theme.ToLower()
+    Kill-Pulse
+    Fresh-State; Write-Settings @{ FirstRunCompleted = $true; Theme = $theme; UpdateMode = 'Automatic' }
+    $p = Start-Pulse
+    if (-not $p) { Write-Result 'FAIL' "dd-$t-start" 'no Pulse window'; continue }
+    Place-Pulse
+    $null = Go-Page 'NavSettings' 'Settings'
+    Shot-Dropdown 'UpdateModeCombo' "$t-updates"
+    Shot-Dropdown 'DeviceTypeOverrideCombo' "$t-hearing"
+    $null = Go-Page 'NavLimits' 'Limits'
+    foreach ($id in 'AppPickerCombo', 'RemindEveryComboBox') {
+      if (Exists-El $id) { Shot-Dropdown $id "$t-limits-$id" } else { Shot "dd-$t-limits-page"; Write-Result 'FAIL' "dd-$t-limits-$id" "$id not found on the Limits page (picture dd-$t-limits-page)" }
+    }
+  }
 }
 
 try {
@@ -431,6 +456,7 @@ try {
         'update'   { Check-Update }
         'shutdown' { Check-Shutdown }
         'pending'  { Check-Pending }
+        'dropdowns' { Check-Dropdowns }
       }
     } catch { Write-Result 'FAIL' $c "error: $_ $($_.ScriptStackTrace)" }
   }
