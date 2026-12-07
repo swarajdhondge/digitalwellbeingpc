@@ -11,6 +11,12 @@ namespace digital_wellbeing_app.Services
         public static readonly TimeSpan FirstCheckDelay = TimeSpan.FromSeconds(60);
         public static readonly TimeSpan Interval = TimeSpan.FromHours(24);
 
+        /// <summary>
+        /// Whether a downloaded update is installed by the next start without a click. Only "Install
+        /// automatically" does that: "Download and ask me" waits for "Restart now", and "Only when I check" never does.
+        /// </summary>
+        public static bool InstallsOnStart(UpdateMode mode) => mode == UpdateMode.Automatic;
+
         /// <param name="sinceStart">Time since Pulse started.</param>
         /// <param name="sinceLastCheck">Time since the last check in this run, or null if there was none yet.</param>
         public static bool IsCheckDue(UpdateMode mode, TimeSpan sinceStart, TimeSpan? sinceLastCheck)
@@ -36,6 +42,7 @@ namespace digital_wellbeing_app.Services
         private System.Threading.Timer? _timer;
         private int _busy;
         private bool _installedReported;
+        private bool _pendingReported;
 
         public UpdateBackground(Action<string> onReady, Action<string> onInstalled)
         {
@@ -60,6 +67,14 @@ namespace digital_wellbeing_app.Services
                 if (!service.IsAvailable) return;
 
                 ReportInstalledOnce(service, settings);
+
+                // An update downloaded in an earlier run still waits for the user's click: say so again, once per run.
+                if (mode == UpdateMode.DownloadAndAsk && !_pendingReported && service.PendingVersion is { } waiting)
+                {
+                    _pendingReported = true;
+                    settings.SaveLastNotifiedUpdateVersion(waiting);
+                    _onReady(waiting);
+                }
 
                 var update = await service.CheckForUpdatesAsync();
                 if (update == null) return;

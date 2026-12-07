@@ -539,6 +539,8 @@
                                        Style="{StaticResource Pulse.Muted}" Margin="0,2,0,0" TextWrapping="Wrap"/>
                         </StackPanel>
                         <ComboBox x:Name="UpdateModeCombo" Grid.Column="1" Width="200" VerticalAlignment="Center"
+                                  Foreground="{DynamicResource Ink}" Background="{DynamicResource Card2}"
+                                  BorderBrush="{DynamicResource Border}"
                                   AutomationProperties.AutomationId="UpdateModeCombo"
                                   SelectionChanged="UpdateModeCombo_SelectionChanged">
                             <ComboBoxItem Content="{l:Loc Settings_UpdateModeAutomatic}" Tag="Automatic"/>

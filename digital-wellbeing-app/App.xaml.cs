@@ -19,6 +19,10 @@ namespace digital_wellbeing_app
             // user's PATH.
             if (!Services.PackagedAppInfo.IsPackaged)
                 VelopackApp.Build()
+                    // Velopack installs a downloaded update at the next start by itself. Only "Install
+                    // automatically" may do that; the other modes wait for the user. Read-only peek: it must not
+                    // create the settings folder, because install and uninstall hooks run through here too.
+                    .SetAutoApplyOnStartup(Services.UpdateSchedule.InstallsOnStart(Services.SettingsService.PeekUpdateMode()))
                     .OnAfterInstallFastCallback(_ => Services.CommandLinePath.Add(AppContext.BaseDirectory))
                     .OnAfterUpdateFastCallback(_ => Services.CommandLinePath.Add(AppContext.BaseDirectory))
                     .OnBeforeUninstallFastCallback(_ =>

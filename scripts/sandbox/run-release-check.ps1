@@ -11,6 +11,7 @@
     ui        the FlaUI shell tests against the installed app
     msix      the Store package (needs -Msix)
     upgrade   old Setup.exe -> new Setup.exe over it, data kept (needs -Previous)
+    pending   Download and ask me: a downloaded update waits for the click after a quit and a new start (needs -Feed)
     shutdown  a downloaded update is installed after Pulse is killed or told that Windows ends the session (needs -Feed)
     update    Pulse updates itself from a local test feed: -Setup is the old version, -Feed a folder with the newer
               release (mode Download and ask me), -Feed2 a folder with an even newer one (mode Install automatically)
@@ -40,12 +41,12 @@ param(
 $ErrorActionPreference = 'Stop'
 $sandboxDir = $PSScriptRoot
 $repoRoot = Split-Path (Split-Path $sandboxDir)
-$known = 'smoke', 'alerts', 'tracking', 'ui', 'msix', 'upgrade', 'update', 'shutdown'
+$known = 'smoke', 'alerts', 'tracking', 'ui', 'msix', 'upgrade', 'update', 'shutdown', 'pending'
 $list = @($Checks -split '[,\s]+' | Where-Object { $_ })
 foreach ($c in $list) { if ($c -notin $known) { throw "Unknown check '$c'. Known: $($known -join ', ')" } }
 if ('upgrade' -in $list -and -not $Previous) { throw 'The upgrade check needs -Previous <release tag>.' }
 if ('msix' -in $list -and (-not $Msix -or -not (Test-Path $Msix))) { throw 'The msix check needs -Msix <path to the .msix>.' }
-if (('update' -in $list -or 'shutdown' -in $list) -and (-not $Feed -or -not (Test-Path $Feed))) { throw 'The update check needs -Feed <folder>.' }
+if (('update' -in $list -or 'shutdown' -in $list -or 'pending' -in $list) -and (-not $Feed -or -not (Test-Path $Feed))) { throw 'The update check needs -Feed <folder>.' }
 $needSetup = @($list | Where-Object { $_ -ne 'msix' }).Count -gt 0
 if ($needSetup -and (-not $Setup -or -not (Test-Path $Setup))) { throw "Setup file not found: $Setup" }
 if (Get-Process vmmemWindowsSandbox -ErrorAction SilentlyContinue) { throw 'A Windows Sandbox is already running. Wait for it to end.' }

@@ -18,13 +18,16 @@ namespace digital_wellbeing_app.Services
         /// </summary>
         public static string? FolderOverride;
 
+        private static string ResolveFolder()
+            => FolderOverride
+               ?? System.Environment.GetEnvironmentVariable("PULSE_DATA_DIR")
+               ?? System.IO.Path.Combine(
+                   System.Environment.GetFolderPath(System.Environment.SpecialFolder.LocalApplicationData),
+                   FolderName);
+
         public SettingsService()
         {
-            var folder = FolderOverride
-                         ?? System.Environment.GetEnvironmentVariable("PULSE_DATA_DIR")
-                         ?? System.IO.Path.Combine(
-                             System.Environment.GetFolderPath(System.Environment.SpecialFolder.LocalApplicationData),
-                             FolderName);
+            var folder = ResolveFolder();
 
             bool created = !System.IO.Directory.Exists(folder);
             System.IO.Directory.CreateDirectory(folder);
@@ -206,12 +209,34 @@ namespace digital_wellbeing_app.Services
 
         // --- Updates ---
         /// <summary>How Pulse updates itself. Default: download in the background, then ask.</summary>
-        public Models.UpdateMode LoadUpdateMode()
-            => LoadStringSetting("UpdateMode") is { } name
+        public Models.UpdateMode LoadUpdateMode() => ParseUpdateMode(ReadString(_values, "UpdateMode"));
+
+        private static Models.UpdateMode ParseUpdateMode(string? name)
+            => name != null
                && System.Enum.TryParse<Models.UpdateMode>(name, out var mode)
                && System.Enum.IsDefined(mode)
                 ? mode
                 : Models.UpdateMode.DownloadAndAsk;
+
+        /// <summary>
+        /// The update mode, read straight from settings.json without creating the folder or the file.
+        /// For start-up code that runs before anything else (the Velopack install and uninstall hooks too).
+        /// A missing or corrupt file gives the default mode.
+        /// </summary>
+        public static Models.UpdateMode PeekUpdateMode()
+        {
+            try
+            {
+                var path = System.IO.Path.Combine(ResolveFolder(), FileName);
+                return System.IO.File.Exists(path)
+                    ? ParseUpdateMode(ReadString(LoadFromFile(path), "UpdateMode"))
+                    : Models.UpdateMode.DownloadAndAsk;
+            }
+            catch
+            {
+                return Models.UpdateMode.DownloadAndAsk;
+            }
+        }
 
         public void SaveUpdateMode(Models.UpdateMode mode)
         {
@@ -237,8 +262,10 @@ namespace digital_wellbeing_app.Services
             SaveToDisk();
         }
 
-        private string? LoadStringSetting(string key)
-            => _values.TryGetValue(key, out var val)
+        private string? LoadStringSetting(string key) => ReadString(_values, key);
+
+        private static string? ReadString(System.Collections.Generic.Dictionary<string, object> values, string key)
+            => values.TryGetValue(key, out var val)
                 ? (val is System.Text.Json.JsonElement je && je.ValueKind == System.Text.Json.JsonValueKind.String
                     ? je.GetString() : val as string)
                 : null;

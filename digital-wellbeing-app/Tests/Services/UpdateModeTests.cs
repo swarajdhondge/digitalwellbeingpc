@@ -36,6 +36,42 @@ namespace digital_wellbeing_app.Tests.Services
             Assert.False(UpdateSchedule.IsCheckDue(UpdateMode.Manual, TimeSpan.FromDays(30), TimeSpan.FromDays(10)));
         }
 
+        [Theory]
+        [InlineData(UpdateMode.Automatic, true)]
+        [InlineData(UpdateMode.DownloadAndAsk, false)]
+        [InlineData(UpdateMode.Manual, false)]
+        public void OnlyInstallAutomatically_InstallsAtStart(UpdateMode mode, bool expected)
+            => Assert.Equal(expected, UpdateSchedule.InstallsOnStart(mode));
+
+        [Fact]
+        public void PeekUpdateMode_ReadsTheFileWithoutCreatingAnything_AndFallsBackToTheDefault()
+        {
+            var previous = SettingsService.FolderOverride;
+            var folder = Path.Combine(Path.GetTempPath(), "PulseTest_" + Guid.NewGuid().ToString("N"));
+            SettingsService.FolderOverride = folder;
+            try
+            {
+                // No folder yet, as during an install hook: default mode, and nothing is created.
+                Assert.Equal(UpdateMode.DownloadAndAsk, SettingsService.PeekUpdateMode());
+                Assert.False(Directory.Exists(folder));
+
+                Directory.CreateDirectory(folder);
+                var file = Path.Combine(folder, "settings.json");
+                File.WriteAllText(file, "{ not json");
+                Assert.Equal(UpdateMode.DownloadAndAsk, SettingsService.PeekUpdateMode());
+
+                File.WriteAllText(file, "{\"UpdateMode\":\"Automatic\"}");
+                Assert.Equal(UpdateMode.Automatic, SettingsService.PeekUpdateMode());
+
+                File.WriteAllText(file, "{\"UpdateMode\":\"Manual\"}");
+                Assert.Equal(UpdateMode.Manual, SettingsService.PeekUpdateMode());
+            }
+            finally
+            {
+                SettingsService.FolderOverride = previous;
+            }
+        }
+
         [Fact]
         public void UpdateMode_DefaultsToDownloadAndAsk_AndRoundTrips()
         {

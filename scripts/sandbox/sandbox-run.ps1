@@ -375,6 +375,43 @@ function Check-Update {
   Write-Result $(if ($okN -and $okI) { 'PASS' } else { 'FAIL' }) 'update-auto-installed-notification' "'installed' logged after ${w}s; clicking it opened '$(Pulse-Title)' (expected Settings); version $(Exe-Version)"
 }
 
+# "Download and ask me": a downloaded update must wait for the user's click, also after Pulse quits and starts again.
+# The next start must say so again (notification), and Settings must show the Updates card with Restart now.
+function Check-Pending {
+  $v1 = Install-Pulse "$inRoot\new\Setup.exe"
+  if (-not $v1) { Write-Result 'FAIL' 'pending-install' 'Setup.exe did not install Pulse'; return }
+  Fresh-State; Write-Settings @{ FirstRunCompleted = $true; UpdateMode = 'DownloadAndAsk' }
+  $got = Wait-Download "$desk\feed" 180
+  Write-Result $(if ($got) { 'PASS' } else { 'FAIL' }) 'pending-download' "old $v1, background download logged=$got"
+  if (-not $got) { return }
+  Start-Sleep 12
+  Open-NotificationCenter; Click-At ($scr.Width - 90) 48; Start-Sleep 1; Close-NotificationCenter   # Clear all: the next notification is a new one
+  $null = Run-Cli @('stop'); $gone = Wait-NoPulse 30
+  Start-Sleep 20
+  $afterQuit = Exe-Version
+  Start-Pulse -NoWait; $sw = [Diagnostics.Stopwatch]::StartNew()
+  $null = Wait-Pulse-Window 60
+  Start-Sleep 20
+  $afterStart = Exe-Version
+  Write-Result $(if ($gone -and $afterQuit -like "$v1*" -and $afterStart -like "$v1*") { 'PASS' } else { 'FAIL' }) 'pending-no-auto-install' "Pulse quit=$gone; version after the quit $afterQuit, after the next start $afterStart (both must stay $v1)"
+  while ($sw.Elapsed.TotalSeconds -lt 80) { Nudge; Start-Sleep 5 }                      # the notification comes 60 s after the start
+  Click-NotificationCenter
+  $null = Wait-Pulse-Window 30; Place-Pulse
+  $row = Ui-Find 'RestartNowButton'
+  Write-Result $(if ((Pulse-Title) -eq 'Settings' -and $row) { 'PASS' } else { 'FAIL' }) 'pending-ready-again' "clicking the notification opened '$(Pulse-Title)', Restart now row present=$([bool]$row)"
+  $el = Scroll-To 'UpdateModeCombo'; Start-Sleep 1
+  Shot 'pending-updates-card'
+  $rn = Ui-Find 'RestartNowButton'
+  $okCard = $el -and -not $el.Current.IsOffscreen -and $rn -and -not $rn.Current.IsOffscreen
+  Write-Result $(if ($okCard) { 'PASS' } else { 'FAIL' }) 'pending-updates-card' "dropdown on screen=$([bool]($el -and -not $el.Current.IsOffscreen)), Restart now row on screen=$([bool]($rn -and -not $rn.Current.IsOffscreen)); picture pending-updates-card"
+  # Light theme: scroll to the top, click Light, come back to the card.
+  for ($i = 0; $i -lt 60; $i++) { Wheel -5 }
+  $lr = Ui-Find 'LightRadio'; if ($lr) { Ui-Click $lr; Start-Sleep 2 }
+  $null = Scroll-To 'UpdateModeCombo'; Start-Sleep 1
+  Shot 'pending-updates-card-light'
+  Write-Result $(if ($lr) { 'PASS' } else { 'FAIL' }) 'pending-light-theme' "Light radio found=$([bool]$lr); picture pending-updates-card-light"
+}
+
 try {
   Disable-Dnd
   foreach ($c in $job.Checks) {
@@ -389,6 +426,7 @@ try {
         'upgrade'  { Check-Upgrade }
         'update'   { Check-Update }
         'shutdown' { Check-Shutdown }
+        'pending'  { Check-Pending }
       }
     } catch { Write-Result 'FAIL' $c "error: $_ $($_.ScriptStackTrace)" }
   }
