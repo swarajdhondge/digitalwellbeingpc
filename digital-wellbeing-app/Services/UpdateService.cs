@@ -22,7 +22,7 @@ namespace digital_wellbeing_app.Services
         public const string TestFeedVariable = "PULSE_TEST_UPDATE_FEED";
 
         /// <summary>GitHub, unless a test run asks for its own feed.</summary>
-        internal static IUpdateSource CreateSource(string? testMode, string? testFeed)
+        public static IUpdateSource CreateSource(string? testMode, string? testFeed)
         {
             if (testMode != "1" || string.IsNullOrWhiteSpace(testFeed))
                 return new GithubSource(GitHubRepoUrl, null, false);
