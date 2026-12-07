@@ -231,9 +231,16 @@ function Check-Update {
   if (-not $v1) { Write-Result 'FAIL' 'update-install' 'Setup.exe did not install Pulse'; return }
   Write-Result 'PASS' 'update-install' "old version $v1"
   Fresh-State; Write-Settings @{ FirstRunCompleted = $true; UpdateMode = 'DownloadAndAsk' }
-  $w = Wait-Toast 180 { Start-PulseFeed "$desk\feed" }
-  Shot 'update-ready-toast'
-  Write-Result $(if ($w -ge 0) { 'PASS' } else { 'FAIL' }) 'update-ask-notification' "sign-in start (--startup), notification after ${w}s"
+  # The screen also changes when the desktop icon appears, so wait for the log line that comes right before the notification.
+  Start-PulseFeed "$desk\feed"
+  $w = -1; $sw = [Diagnostics.Stopwatch]::StartNew()
+  while ($sw.Elapsed.TotalSeconds -lt 180) {
+    if (@(Pulse-Log | Select-String 'downloaded in the background').Count -ge 1) { $w = [int]$sw.Elapsed.TotalSeconds; break }
+    if ([int]$sw.Elapsed.TotalSeconds % 15 -eq 0) { Nudge }
+    Start-Sleep 1
+  }
+  Start-Sleep 2; Shot 'update-ready-toast'
+  Write-Result $(if ($w -ge 0) { 'PASS' } else { 'FAIL' }) 'update-ask-notification' "sign-in start (--startup), update downloaded and notified after ${w}s"
   if ($w -lt 0) { return }
   Start-Sleep 12
   Click-NotificationCenter
