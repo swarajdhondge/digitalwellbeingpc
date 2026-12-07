@@ -415,9 +415,17 @@ function Shot-Dropdown([string]$id, [string]$name) {
   $el = Scroll-To $id
   if (-not $el -or $el.Current.IsOffscreen) { Write-Result 'FAIL' "dd-$name" "dropdown $id not on screen"; return }
   Start-Sleep 1; Shot "dd-$name-closed"
+  $r = $el.Current.BoundingRectangle
   Ui-Click $el; Start-Sleep 2; Shot "dd-$name-open"
+  # Where the items of the open popup are on screen (UI Automation), next to the box: left/right of the box and of the items.
+  $m = ''
+  try {
+    $cond = New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::ControlTypeProperty), ([Windows.Automation.ControlType]::ListItem)
+    $b = @(); foreach ($i in [Windows.Automation.AutomationElement]::RootElement.FindAll([Windows.Automation.TreeScope]::Descendants, $cond)) { try { $x = $i.Current.BoundingRectangle; if ($x.Width -gt 0 -and $x.Y -gt $r.Y) { $b += $x } } catch {} }
+    if ($b.Count) { $m = " box x=$([int]$r.X)..$([int]($r.X + $r.Width)) bottom=$([int]($r.Y + $r.Height)); items x=$([int](($b | % { $_.X } | Measure-Object -Minimum).Minimum))..$([int](($b | % { $_.X + $_.Width } | Measure-Object -Maximum).Maximum)) top=$([int](($b | % { $_.Y } | Measure-Object -Minimum).Minimum)) n=$($b.Count)" }
+  } catch { $m = " (items not measured: $_)" }
   Press-Keys @(0x1B); Start-Sleep 1
-  Write-Result 'PASS' "dd-$name" "$id closed and open; pictures dd-$name-closed, dd-$name-open"
+  Write-Result 'PASS' "dd-$name" "$id closed and open; pictures dd-$name-closed, dd-$name-open;$m"
 }
 
 # The shared dropdown style, in the dark and the light theme. The theme is set in settings.json before Pulse starts.

@@ -462,8 +462,10 @@
                               HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,14,0"/>
                         <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom"
                                AllowsTransparency="True" Focusable="False" PopupAnimation="Fade"
-                               HorizontalOffset="-14" VerticalOffset="-2">
-                            <Grid Margin="14,0,14,26" SnapsToDevicePixels="True">
+                               VerticalOffset="4">
+                            <!-- No left or right margin and no horizontal offset: the popup's left edge is the box's left
+                                 edge, and its MinWidth below is the box width. Only the bottom has room, for the shadow. -->
+                            <Grid Margin="0,0,0,26" SnapsToDevicePixels="True">
                                 <Border MinWidth="{Binding ActualWidth, ElementName=toggle}"
                                         Background="{DynamicResource Card}" BorderBrush="{DynamicResource Border}"
                                         BorderThickness="1" CornerRadius="{StaticResource Radius.MD}" Padding="4"
