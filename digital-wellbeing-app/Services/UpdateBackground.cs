@@ -1,20 +1,10 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using digital_wellbeing_app.Models;
 
 namespace digital_wellbeing_app.Services
 {
-    /// <summary>How Pulse updates itself. The user picks one in Settings > About.</summary>
-    public enum UpdateMode
-    {
-        /// <summary>Download in the background, install when Pulse next quits, then say what was installed.</summary>
-        Automatic,
-        /// <summary>Download in the background, then notify and wait for "Restart now". The default.</summary>
-        DownloadAndAsk,
-        /// <summary>No background checks. Only the "Check for updates" button looks.</summary>
-        Manual,
-    }
-
     /// <summary>The rule for when a background update check runs.</summary>
     public static class UpdateSchedule
     {
@@ -43,7 +33,7 @@ namespace digital_wellbeing_app.Services
         private readonly Action<string> _onInstalled;
         private readonly System.Diagnostics.Stopwatch _sinceStart = System.Diagnostics.Stopwatch.StartNew();
         private readonly System.Diagnostics.Stopwatch _sinceCheck = new();
-        private Timer? _timer;
+        private System.Threading.Timer? _timer;
         private int _busy;
         private bool _installedReported;
 
@@ -53,7 +43,7 @@ namespace digital_wellbeing_app.Services
             _onInstalled = onInstalled;
         }
 
-        public void Start() => _timer = new Timer(_ => _ = RunAsync(), null, Tick, Tick);
+        public void Start() => _timer = new System.Threading.Timer(_ => _ = RunAsync(), null, Tick, Tick);
 
         private async Task RunAsync()
         {

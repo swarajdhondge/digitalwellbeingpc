@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using Xunit;
+using digital_wellbeing_app.Models;
 using digital_wellbeing_app.Services;
 
 namespace digital_wellbeing_app.Tests.Services

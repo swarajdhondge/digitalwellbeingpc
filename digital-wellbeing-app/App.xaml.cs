@@ -451,7 +451,7 @@ namespace digital_wellbeing_app
 
             // "Install automatically": the updater installs a downloaded update once this process has exited.
             if (!Services.PackagedAppInfo.IsPackaged && !Services.UpdateService.HandedToUpdater
-                && new Services.SettingsService().LoadUpdateMode() == Services.UpdateMode.Automatic)
+                && new Services.SettingsService().LoadUpdateMode() == Models.UpdateMode.Automatic)
                 new Services.UpdateService().ApplyAfterExit(restart: false);
 
             // Unsubscribe from system events

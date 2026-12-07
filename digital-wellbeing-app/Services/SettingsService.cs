@@ -206,14 +206,14 @@ namespace digital_wellbeing_app.Services
 
         // --- Updates ---
         /// <summary>How Pulse updates itself. Default: download in the background, then ask.</summary>
-        public UpdateMode LoadUpdateMode()
+        public Models.UpdateMode LoadUpdateMode()
             => LoadStringSetting("UpdateMode") is { } name
-               && System.Enum.TryParse<UpdateMode>(name, out var mode)
+               && System.Enum.TryParse<Models.UpdateMode>(name, out var mode)
                && System.Enum.IsDefined(mode)
                 ? mode
-                : UpdateMode.DownloadAndAsk;
+                : Models.UpdateMode.DownloadAndAsk;
 
-        public void SaveUpdateMode(UpdateMode mode)
+        public void SaveUpdateMode(Models.UpdateMode mode)
         {
             _values["UpdateMode"] = mode.ToString();
             SaveToDisk();
