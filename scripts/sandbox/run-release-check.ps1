@@ -6,7 +6,7 @@
 
   Checks (comma separated, default smoke):
     smoke     install, start, every page, the CLI, one alert click, uninstall
-    alerts    all seven alerts through --test-notify, each clicked in the Notification Center
+    alerts    all eight alerts through --test-notify, each clicked in the Notification Center
     tracking  screen time counts input, and a clock jump of one day does no harm
     ui        the FlaUI shell tests against the installed app
     msix      the Store package (needs -Msix)

@@ -77,6 +77,7 @@ function Check-Alerts {
   Test-AlertClick 'focus'    'focus warning overlay'   { param($f, $t) $f -and (Exists-El 'BackToWorkButton') }
   Test-AlertClick 'hearing'  'Hearing page'            { param($f, $t) $f -and $t -eq 'Hearing' }
   Test-AlertClick 'hint'     'Pulse window in front'   { param($f, $t) $f }
+  Test-AlertClick 'update'   'Settings page'           { param($f, $t) $f -and $t -eq 'Settings' }
 }
 
 # Screen time in whole minutes from the "Screen Time: 1h 5m" line of 'pulse today'; -1 when the line is missing.
