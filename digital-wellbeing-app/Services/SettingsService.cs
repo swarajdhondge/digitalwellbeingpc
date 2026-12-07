@@ -204,6 +204,45 @@ namespace digital_wellbeing_app.Services
             SaveToDisk();
         }
 
+        // --- Updates ---
+        /// <summary>How Pulse updates itself. Default: download in the background, then ask.</summary>
+        public UpdateMode LoadUpdateMode()
+            => LoadStringSetting("UpdateMode") is { } name
+               && System.Enum.TryParse<UpdateMode>(name, out var mode)
+               && System.Enum.IsDefined(mode)
+                ? mode
+                : UpdateMode.DownloadAndAsk;
+
+        public void SaveUpdateMode(UpdateMode mode)
+        {
+            _values["UpdateMode"] = mode.ToString();
+            SaveToDisk();
+        }
+
+        /// <summary>The version the user was last told is ready, so each version gets one notification.</summary>
+        public string LoadLastNotifiedUpdateVersion() => LoadStringSetting("LastNotifiedUpdateVersion") ?? string.Empty;
+
+        public void SaveLastNotifiedUpdateVersion(string version)
+        {
+            _values["LastNotifiedUpdateVersion"] = version;
+            SaveToDisk();
+        }
+
+        /// <summary>The version "Install automatically" downloaded and will install on quit; empty if none.</summary>
+        public string LoadAutoInstallVersion() => LoadStringSetting("AutoInstallVersion") ?? string.Empty;
+
+        public void SaveAutoInstallVersion(string version)
+        {
+            _values["AutoInstallVersion"] = version;
+            SaveToDisk();
+        }
+
+        private string? LoadStringSetting(string key)
+            => _values.TryGetValue(key, out var val)
+                ? (val is System.Text.Json.JsonElement je && je.ValueKind == System.Text.Json.JsonValueKind.String
+                    ? je.GetString() : val as string)
+                : null;
+
         // --- Website tracking persistence ---
         /// <summary>
         /// Whether Pulse reads browser address bars to log hostname-level website usage. Default

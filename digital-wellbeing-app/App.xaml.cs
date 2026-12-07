@@ -213,28 +213,18 @@ namespace digital_wellbeing_app
             SystemEvents.SessionSwitch += OnSessionSwitch;
             SystemEvents.PowerModeChanged += OnPowerModeChanged;
 
-            // Auto-check for updates (non-blocking, fire-and-forget). Not for the Store build.
-            if (!Services.StartupService.IsStartupLaunch
-                && !Services.PackagedAppInfo.IsPackaged
-                && Velopack.Locators.VelopackLocator.IsCurrentSet)
-            _ = System.Threading.Tasks.Task.Run(async () =>
+            // Background updates (also after a sign-in start): checks 60 s after start, then every 24 h,
+            // as the user's update mode allows. Not for the Store build, which the Store updates.
+            if (!Services.PackagedAppInfo.IsPackaged && Velopack.Locators.VelopackLocator.IsCurrentSet)
             {
-                try
-                {
-                    // Delay to let UI finish loading first
-                    await System.Threading.Tasks.Task.Delay(5000);
-                    var updateService = new Services.UpdateService();
-                    await Current.Dispatcher.InvokeAsync(async () =>
-                    {
-                        await updateService.CheckAndPromptUpdateAsync();
-                    });
-                }
-                catch (System.Exception ex)
-                {
-                    Services.LogService.Warning($"Auto-update check failed: {ex.Message}");
-                }
-            });
+                _updateBackground = new Services.UpdateBackground(
+                    version => Dispatcher.BeginInvoke(() => shellWindow.ShowUpdateReadyNotification(version)),
+                    version => Dispatcher.BeginInvoke(() => shellWindow.ShowUpdateInstalledNotification(version)));
+                _updateBackground.Start();
+            }
         }
+
+        private Services.UpdateBackground? _updateBackground;
 
         /// <summary>
         /// Handles unhandled exceptions on the UI dispatcher thread.
@@ -457,6 +447,12 @@ namespace digital_wellbeing_app
             _showRequestWait?.Unregister(null);
             _showRequest?.Dispose();
             _liveSnapshotTimer?.Dispose();
+            _updateBackground?.Dispose();
+
+            // "Install automatically": the updater installs a downloaded update once this process has exited.
+            if (!Services.PackagedAppInfo.IsPackaged && !Services.UpdateService.HandedToUpdater
+                && new Services.SettingsService().LoadUpdateMode() == Services.UpdateMode.Automatic)
+                new Services.UpdateService().ApplyAfterExit(restart: false);
 
             // Unsubscribe from system events
             SystemEvents.SessionSwitch -= OnSessionSwitch;

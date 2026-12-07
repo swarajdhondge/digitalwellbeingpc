@@ -230,6 +230,10 @@
   <data name="Notify_DistractingAppTitle" xml:space="preserve"><value>⚠️ ध्यान भटकाने वाला ऐप मिला</value></data>
   <data name="Notify_HearingAlertBody" xml:space="preserve"><value>आप कुछ समय से अपनी सीमा से ज़्यादा तेज़ आवाज़ में सुन रहे हैं। वॉल्यूम कम करने के बारे में सोचें।</value></data>
   <data name="Notify_HearingAlertTitle" xml:space="preserve"><value>सुनने से जुड़ी चेतावनी</value></data>
+  <data name="Notify_UpdateInstalledBody" xml:space="preserve"><value>Pulse {0} इंस्टॉल हो गया।</value></data>
+  <data name="Notify_UpdateInstalledTitle" xml:space="preserve"><value>Pulse अपडेट हो गया</value></data>
+  <data name="Notify_UpdateReadyBody" xml:space="preserve"><value>Pulse {0} तैयार है। अपडेट करने के लिए रीस्टार्ट करें।</value></data>
+  <data name="Notify_UpdateReadyTitle" xml:space="preserve"><value>अपडेट तैयार है</value></data>
   <data name="Screen_ActiveScreenTime" xml:space="preserve"><value>सक्रिय स्क्रीन टाइम</value></data>
   <data name="Screen_BreaksTaken" xml:space="preserve"><value>लिए गए ब्रेक</value></data>
   <data name="Screen_DailyAverage" xml:space="preserve"><value>रोज़ का औसत</value></data>
@@ -382,6 +386,13 @@
   <data name="Settings_UpdateServiceUnreachable" xml:space="preserve"><value>अपडेट सेवा से कनेक्ट नहीं हो सका। अपना कनेक्शन जाँचें और फिर से कोशिश करें।</value></data>
   <data name="Settings_UpdatesUnavailable" xml:space="preserve"><value>इस बिल्ड के लिए अपडेट उपलब्ध नहीं हैं।</value></data>
   <data name="Settings_UpdatesViaStore" xml:space="preserve"><value>अपडेट Microsoft Store से होते हैं। Store पेज खोला जा रहा है...</value></data>
+  <data name="Settings_RestartNow" xml:space="preserve"><value>अभी रीस्टार्ट करें</value></data>
+  <data name="Settings_UpdateModeAsk" xml:space="preserve"><value>डाउनलोड करें और मुझसे पूछें</value></data>
+  <data name="Settings_UpdateModeAutomatic" xml:space="preserve"><value>अपने आप इंस्टॉल करें</value></data>
+  <data name="Settings_UpdateModeManual" xml:space="preserve"><value>केवल जब मैं जाँचूँ</value></data>
+  <data name="Settings_UpdateReady" xml:space="preserve"><value>Pulse {0} इंस्टॉल के लिए तैयार है।</value></data>
+  <data name="Settings_Updates" xml:space="preserve"><value>अपडेट</value></data>
+  <data name="Settings_UpdatesDescription" xml:space="preserve"><value>Pulse नए संस्करण कैसे पाता है।</value></data>
   <data name="Settings_VersionFormat" xml:space="preserve"><value>वर्शन {0}</value></data>
   <data name="Settings_ViewPrivacyInformation" xml:space="preserve"><value>प्राइवेसी की जानकारी देखें</value></data>
   <data name="Settings_VisualStyle" xml:space="preserve"><value>विज़ुअल स्टाइल</value></data>

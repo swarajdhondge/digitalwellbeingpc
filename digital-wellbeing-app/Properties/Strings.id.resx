@@ -230,6 +230,10 @@ Sisa fokus {1}. Klik untuk merespons.</value></data>
   <data name="Notify_DistractingAppTitle" xml:space="preserve"><value>⚠️ Aplikasi Pengganggu Terdeteksi</value></data>
   <data name="Notify_HearingAlertBody" xml:space="preserve"><value>Anda sudah cukup lama mendengarkan di atas ambang batas. Pertimbangkan untuk mengecilkan volume.</value></data>
   <data name="Notify_HearingAlertTitle" xml:space="preserve"><value>Peringatan pendengaran</value></data>
+  <data name="Notify_UpdateInstalledBody" xml:space="preserve"><value>Pulse {0} telah terinstal.</value></data>
+  <data name="Notify_UpdateInstalledTitle" xml:space="preserve"><value>Pulse diperbarui</value></data>
+  <data name="Notify_UpdateReadyBody" xml:space="preserve"><value>Pulse {0} siap. Mulai ulang untuk memperbarui.</value></data>
+  <data name="Notify_UpdateReadyTitle" xml:space="preserve"><value>Pembaruan siap</value></data>
   <data name="Screen_ActiveScreenTime" xml:space="preserve"><value>WAKTU LAYAR AKTIF</value></data>
   <data name="Screen_BreaksTaken" xml:space="preserve"><value>Istirahat diambil</value></data>
   <data name="Screen_DailyAverage" xml:space="preserve"><value>Rata-rata harian</value></data>
@@ -382,6 +386,13 @@ Perbarui sekarang?</value></data>
   <data name="Settings_UpdateServiceUnreachable" xml:space="preserve"><value>Tidak dapat menjangkau layanan pembaruan. Periksa koneksi Anda dan coba lagi.</value></data>
   <data name="Settings_UpdatesUnavailable" xml:space="preserve"><value>Pembaruan tidak tersedia untuk build ini.</value></data>
   <data name="Settings_UpdatesViaStore" xml:space="preserve"><value>Pembaruan dikelola oleh Microsoft Store. Membuka halaman Store...</value></data>
+  <data name="Settings_RestartNow" xml:space="preserve"><value>Mulai ulang sekarang</value></data>
+  <data name="Settings_UpdateModeAsk" xml:space="preserve"><value>Unduh dan tanya saya</value></data>
+  <data name="Settings_UpdateModeAutomatic" xml:space="preserve"><value>Instal otomatis</value></data>
+  <data name="Settings_UpdateModeManual" xml:space="preserve"><value>Hanya saat saya memeriksa</value></data>
+  <data name="Settings_UpdateReady" xml:space="preserve"><value>Pulse {0} siap diinstal.</value></data>
+  <data name="Settings_Updates" xml:space="preserve"><value>Pembaruan</value></data>
+  <data name="Settings_UpdatesDescription" xml:space="preserve"><value>Cara Pulse mendapatkan versi baru.</value></data>
   <data name="Settings_VersionFormat" xml:space="preserve"><value>Versi {0}</value></data>
   <data name="Settings_ViewPrivacyInformation" xml:space="preserve"><value>Lihat informasi privasi</value></data>
   <data name="Settings_VisualStyle" xml:space="preserve"><value>Gaya visual</value></data>

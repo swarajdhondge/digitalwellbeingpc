@@ -230,6 +230,10 @@
   <data name="Notify_DistractingAppTitle" xml:space="preserve"><value>⚠️ 偵測到干擾性應用程式</value></data>
   <data name="Notify_HearingAlertBody" xml:space="preserve"><value>您已有一段時間以高於門檻的音量聆聽。建議調低音量。</value></data>
   <data name="Notify_HearingAlertTitle" xml:space="preserve"><value>聽力警示</value></data>
+  <data name="Notify_UpdateInstalledBody" xml:space="preserve"><value>已安裝 Pulse {0}。</value></data>
+  <data name="Notify_UpdateInstalledTitle" xml:space="preserve"><value>Pulse 已更新</value></data>
+  <data name="Notify_UpdateReadyBody" xml:space="preserve"><value>Pulse {0} 已就緒。重新啟動即可更新。</value></data>
+  <data name="Notify_UpdateReadyTitle" xml:space="preserve"><value>更新已就緒</value></data>
   <data name="Screen_ActiveScreenTime" xml:space="preserve"><value>活躍螢幕使用時間</value></data>
   <data name="Screen_BreaksTaken" xml:space="preserve"><value>休息次數</value></data>
   <data name="Screen_DailyAverage" xml:space="preserve"><value>每日平均</value></data>
@@ -382,6 +386,13 @@
   <data name="Settings_UpdateServiceUnreachable" xml:space="preserve"><value>無法連線至更新服務。請檢查網路連線後再試一次。</value></data>
   <data name="Settings_UpdatesUnavailable" xml:space="preserve"><value>此版本無法使用更新。</value></data>
   <data name="Settings_UpdatesViaStore" xml:space="preserve"><value>更新由 Microsoft Store 管理。正在開啟 Store 頁面...</value></data>
+  <data name="Settings_RestartNow" xml:space="preserve"><value>立即重新啟動</value></data>
+  <data name="Settings_UpdateModeAsk" xml:space="preserve"><value>下載後詢問我</value></data>
+  <data name="Settings_UpdateModeAutomatic" xml:space="preserve"><value>自動安裝</value></data>
+  <data name="Settings_UpdateModeManual" xml:space="preserve"><value>僅在我檢查時</value></data>
+  <data name="Settings_UpdateReady" xml:space="preserve"><value>Pulse {0} 已可安裝。</value></data>
+  <data name="Settings_Updates" xml:space="preserve"><value>更新</value></data>
+  <data name="Settings_UpdatesDescription" xml:space="preserve"><value>Pulse 如何取得新版本。</value></data>
   <data name="Settings_VersionFormat" xml:space="preserve"><value>版本 {0}</value></data>
   <data name="Settings_ViewPrivacyInformation" xml:space="preserve"><value>檢視隱私權資訊</value></data>
   <data name="Settings_VisualStyle" xml:space="preserve"><value>視覺樣式</value></data>

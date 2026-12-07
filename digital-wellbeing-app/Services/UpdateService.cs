@@ -91,6 +91,50 @@ namespace digital_wellbeing_app.Services
             }
         }
 
+        /// <summary>Downloads the update and leaves it ready to apply. Never restarts or asks.</summary>
+        public async Task<bool> DownloadAsync(UpdateInfo update)
+        {
+            try
+            {
+                if (_updateManager == null) return false;
+                await _updateManager.DownloadUpdatesAsync(update);
+                return true;
+            }
+            catch (System.Exception ex)
+            {
+                LastError = ex.Message;
+                LogService.Warning($"Update download failed: {ex.Message}");
+                return false;
+            }
+        }
+
+        /// <summary>True once an update was handed to the updater, so Pulse does not hand it over twice.</summary>
+        public static bool HandedToUpdater { get; private set; }
+
+        /// <summary>The version of a downloaded update that waits for a restart, or null.</summary>
+        public string? PendingVersion => _updateManager?.UpdatePendingRestart?.Version.ToString();
+
+        /// <summary>
+        /// Hands the downloaded update to the updater, which installs it once this process has
+        /// exited. The caller must then exit Pulse itself so it saves its data first.
+        /// </summary>
+        public bool ApplyAfterExit(bool restart)
+        {
+            try
+            {
+                var pending = _updateManager?.UpdatePendingRestart;
+                if (_updateManager == null || pending == null) return false;
+                _updateManager.WaitExitThenApplyUpdates(pending, true, restart, System.Array.Empty<string>());
+                HandedToUpdater = true;
+                return true;
+            }
+            catch (System.Exception ex)
+            {
+                LogService.Warning($"Could not hand the update to the updater: {ex.Message}");
+                return false;
+            }
+        }
+
         /// <summary>
         /// Convenience method: checks for update and prompts user.
         /// Returns true if an update was found and applied.

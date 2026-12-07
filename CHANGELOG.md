@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Features
+- **Choose how Pulse updates itself.** **Settings → About → Updates** has three choices: "Install automatically" (Pulse downloads the update in the background, installs it when you next quit, and a Windows notification says what was installed), "Download and ask me" (the default; Pulse downloads it and a Windows notification says "Pulse X is ready. Restart to update."; clicking it opens Settings, which has a "Restart now" button) and "Only when I check" (no background checks; the "Check for updates" button still works). The Microsoft Store version is still updated by the Store.
+
+### Fixes
+- **Pulse now looks for updates when it starts with Windows, and every 24 hours while it runs.** Before, the check was skipped when Pulse started with Windows, ran once per launch, and asked in a pop-up window. It now checks 60 seconds after start, then every 24 hours, and only uses a Windows notification.
+
 ## [v2.5.0] - 2026-11-24
 
 ### Features

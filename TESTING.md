@@ -58,7 +58,7 @@ Waiting for a real alert takes minutes. A test run can show one at once:
 
 ```powershell
 $env:PULSE_TEST_MODE = '1'
-DigitalWellbeing.exe --test-notify goal     # goal, limit, break, winddown, focus, hearing or hint
+DigitalWellbeing.exe --test-notify goal     # goal, limit, break, winddown, focus, hearing, hint or update
 ```
 
 Each alert has one method in `MainWindow.xaml.cs`. The real call site and the test switch both call it, so the

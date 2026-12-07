@@ -230,6 +230,10 @@ Odakta {1} kaldı. Yanıtlamak için tıklayın.</value></data>
   <data name="Notify_DistractingAppTitle" xml:space="preserve"><value>⚠️ Dikkat Dağıtan Uygulama Algılandı</value></data>
   <data name="Notify_HearingAlertBody" xml:space="preserve"><value>Bir süredir eşiğinizin üzerinde dinliyorsunuz. Sesi kısmayı düşünün.</value></data>
   <data name="Notify_HearingAlertTitle" xml:space="preserve"><value>İşitme uyarısı</value></data>
+  <data name="Notify_UpdateInstalledBody" xml:space="preserve"><value>Pulse {0} yüklendi.</value></data>
+  <data name="Notify_UpdateInstalledTitle" xml:space="preserve"><value>Pulse güncellendi</value></data>
+  <data name="Notify_UpdateReadyBody" xml:space="preserve"><value>Pulse {0} hazır. Güncellemek için yeniden başlatın.</value></data>
+  <data name="Notify_UpdateReadyTitle" xml:space="preserve"><value>Güncelleme hazır</value></data>
   <data name="Screen_ActiveScreenTime" xml:space="preserve"><value>ETKİN EKRAN SÜRESİ</value></data>
   <data name="Screen_BreaksTaken" xml:space="preserve"><value>Verilen molalar</value></data>
   <data name="Screen_DailyAverage" xml:space="preserve"><value>Günlük ortalama</value></data>
@@ -382,6 +386,13 @@ Bu işlem geri alınamaz.</value></data>
   <data name="Settings_UpdateServiceUnreachable" xml:space="preserve"><value>Güncelleme hizmetine ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.</value></data>
   <data name="Settings_UpdatesUnavailable" xml:space="preserve"><value>Bu derleme için güncelleme yok.</value></data>
   <data name="Settings_UpdatesViaStore" xml:space="preserve"><value>Güncellemeler Microsoft Store tarafından yönetilir. Store sayfası açılıyor...</value></data>
+  <data name="Settings_RestartNow" xml:space="preserve"><value>Şimdi yeniden başlat</value></data>
+  <data name="Settings_UpdateModeAsk" xml:space="preserve"><value>İndir ve bana sor</value></data>
+  <data name="Settings_UpdateModeAutomatic" xml:space="preserve"><value>Otomatik yükle</value></data>
+  <data name="Settings_UpdateModeManual" xml:space="preserve"><value>Yalnızca ben denetlediğimde</value></data>
+  <data name="Settings_UpdateReady" xml:space="preserve"><value>Pulse {0} yüklemeye hazır.</value></data>
+  <data name="Settings_Updates" xml:space="preserve"><value>Güncellemeler</value></data>
+  <data name="Settings_UpdatesDescription" xml:space="preserve"><value>Pulse yeni sürümleri nasıl alır.</value></data>
   <data name="Settings_VersionFormat" xml:space="preserve"><value>Sürüm {0}</value></data>
   <data name="Settings_ViewPrivacyInformation" xml:space="preserve"><value>Gizlilik bilgilerini görüntüle</value></data>
   <data name="Settings_VisualStyle" xml:space="preserve"><value>Görsel stil</value></data>

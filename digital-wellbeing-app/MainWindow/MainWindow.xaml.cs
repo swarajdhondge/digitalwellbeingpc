@@ -679,7 +679,25 @@ namespace digital_wellbeing_app.MainWindow
                 case Services.NotificationRouting.Hint:
                     ShowCloseToTrayHint();
                     break;
+                case Services.NotificationRouting.Update:
+                    ShowUpdateReadyNotification("9.9.9");
+                    break;
             }
+        }
+
+        /// <summary>An update is downloaded; the click opens Settings, which has "Restart now".</summary>
+        public void ShowUpdateReadyNotification(string version) =>
+            ShowNotification(Loc.Get("Notify_UpdateReadyTitle"), Loc.Format("Notify_UpdateReadyBody", version), Services.NotificationRouting.Update);
+
+        /// <summary>Says what "Install automatically" installed, once the new version has started.</summary>
+        public void ShowUpdateInstalledNotification(string version) =>
+            ShowNotification(Loc.Get("Notify_UpdateInstalledTitle"), Loc.Format("Notify_UpdateInstalledBody", version), Services.NotificationRouting.Update);
+
+        /// <summary>Installs the downloaded update: quits like tray > Exit, then the updater starts Pulse again.</summary>
+        public void RestartToUpdate()
+        {
+            if (new Services.UpdateService().ApplyAfterExit(restart: true))
+                ExitApplication();
         }
 
         private void ShowCloseToTrayHint() =>
