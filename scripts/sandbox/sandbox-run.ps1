@@ -223,7 +223,17 @@ function Wait-Version([string]$like, [int]$seconds) {
   return $false
 }
 function Invoke-El($el) { $el.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke() }
-function Scroll-To($el) { try { $el.GetCurrentPattern([Windows.Automation.ScrollItemPattern]::Pattern).ScrollIntoView() } catch { Log "scroll: $_" }; Start-Sleep 1 }
+# The page has no scroll pattern for its items, so turn the mouse wheel over the page until the element is on screen.
+function Scroll-To([string]$id) {
+  $down = [BitConverter]::ToUInt32([BitConverter]::GetBytes([int]-360), 0)
+  for ($i = 0; $i -lt 30; $i++) {
+    $el = Ui-Find $id; if (-not $el) { return $null }
+    $r = $el.Current.BoundingRectangle
+    if ($r.Y -gt 200 -and ($r.Y + $r.Height) -lt 880) { return $el }
+    [W]::SetCursorPos(700, 500) | Out-Null; [W]::mouse_event(0x0800, 0, 0, $down, [UIntPtr]::Zero); Start-Sleep -Milliseconds 300
+  }
+  return (Ui-Find $id)
+}
 
 # Mode "Download and ask me", then "Install automatically", against the test feeds mapped as feed and feed2.
 function Check-Update {
@@ -246,7 +256,7 @@ function Check-Update {
   Click-NotificationCenter
   $null = Wait-Pulse-Window 30; Place-Pulse
   $row = $null; for ($i = 0; $i -lt 10 -and -not $row; $i++) { $row = Ui-Find 'RestartNowButton'; if (-not $row) { Start-Sleep 1 } }
-  if ($row) { Scroll-To $row }
+  if ($row) { $row = Scroll-To 'RestartNowButton' }
   Shot 'update-settings'
   $okS = ((Pulse-Title) -eq 'Settings') -and [bool]$row -and (Exists-El 'UpdateModeCombo')
   Write-Result $(if ($okS) { 'PASS' } else { 'FAIL' }) 'update-ask-settings' "click opened title='$(Pulse-Title)', Restart now row=$([bool]$row), Updates dropdown=$(Exists-El 'UpdateModeCombo')"
@@ -268,12 +278,24 @@ function Check-Update {
   $null = Run-Cli @('stop')
   $okI = $false; for ($i = 0; $i -lt 120; $i++) { if ((Exe-Version) -like '2.5.3*') { $okI = $true; break }; Start-Sleep 1 }
   Write-Result $(if ($okI) { 'PASS' } else { 'FAIL' }) 'update-auto-install' "after quitting Pulse the installed version is $(Exe-Version)"
-  $w = Wait-Toast 150 { Start-Pulse -NoWait }
-  Shot 'update-installed-toast'
-  $null = Wait-Pulse-Window 30; Place-Pulse
+  # Pulse says what it installed 60 s after it starts, and clears AutoInstallVersion in settings.json just before it
+  # does. Wait for that, not for a screen change.
+  Start-Pulse -NoWait
+  $w = -1; $sw = [Diagnostics.Stopwatch]::StartNew()
+  while ($sw.Elapsed.TotalSeconds -lt 150) {
+    $st = Get-Content "$pdir\settings.json" -Raw -ErrorAction SilentlyContinue
+    if ($st -and $st -match '"AutoInstallVersion":""') { $w = [int]$sw.Elapsed.TotalSeconds; break }
+    if ([int]$sw.Elapsed.TotalSeconds % 15 -eq 0) { Nudge }
+    Start-Sleep 1
+  }
+  Start-Sleep 2; Shot 'update-installed-toast'
+  $null = Wait-Pulse-Window 30; Place-Pulse; $null = Go-Page 'NavDashboard'
+  Start-Sleep 8
   Click-NotificationCenter
+  $null = Wait-Pulse-Window 30
   Shot 'update-installed-after-click'
-  Write-Result $(if ($w -ge 0 -and $okI) { 'PASS' } else { 'FAIL' }) 'update-auto-installed-notification' "'installed' notification after ${w}s; title after click='$(Pulse-Title)'; version $(Exe-Version)"
+  $okN = ($w -ge 0) -and ((Pulse-Title) -eq 'Settings')
+  Write-Result $(if ($okN -and $okI) { 'PASS' } else { 'FAIL' }) 'update-auto-installed-notification' "'installed' logged after ${w}s; clicking it opened '$(Pulse-Title)' (expected Settings); version $(Exe-Version)"
 }
 
 try {
