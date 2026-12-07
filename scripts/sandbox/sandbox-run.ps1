@@ -427,7 +427,8 @@ function Check-Dropdowns {
   foreach ($theme in 'Dark', 'Light') {
     $t = $theme.ToLower()
     Kill-Pulse
-    Fresh-State; Write-Settings @{ FirstRunCompleted = $true; Theme = $theme; UpdateMode = 'Automatic' }
+    Fresh-State; Write-Settings @{ FirstRunCompleted = $true; UpdateMode = 'Automatic' }
+    Set-Content "$pdir\theme.json" "{`"Mode`":`"$theme`"}" -Encoding UTF8       # the theme lives in theme.json, not settings.json
     $p = Start-Pulse
     if (-not $p) { Write-Result 'FAIL' "dd-$t-start" 'no Pulse window'; continue }
     Place-Pulse
