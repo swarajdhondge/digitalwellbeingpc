@@ -30,5 +30,24 @@ namespace digital_wellbeing_app.Tests.Services
             Assert.Equal(NotificationTarget.FocusOverlay, NotificationRouting.Resolve(NotificationRouting.Focus, false, true));
             Assert.Equal(NotificationTarget.ShowOnly, NotificationRouting.Resolve(NotificationRouting.Focus, false, false));
         }
+
+        // What Pulse 2.5.0 wrote and Windows still holds in the Notification Center, and the IDs it derived.
+        [Theory]
+        [InlineData("action=goal", "action", "goal")]
+        [InlineData("action=wind%3Bdown%3D1", "action", "wind;down=1")]
+        [InlineData("a=1;action=limit", "action", "limit")]
+        [InlineData("a=1", "action", null)]
+        [InlineData("", "action", null)]
+        public void LaunchArguments_ReadWhatTheOldLibraryWrote(string argument, string key, string? expected)
+            => Assert.Equal(expected, ToastLaunchArguments.Find(argument, key));
+
+        [Fact]
+        public void LaunchArguments_RoundTripTheEscapedCharacters()
+            => Assert.Equal("a;b=c%d", ToastLaunchArguments.Find(ToastLaunchArguments.Build("action", "a;b=c%d"), "action"));
+
+        [Theory]
+        [InlineData("plugins", "706C7567-696E-7300-0000-000000000000")]   // short name: its bytes
+        public void ClassId_IsMadeFromTheAppId(string aumid, string expected)
+            => Assert.Equal(expected, ToastService.GuidFromName(aumid));
     }
 }

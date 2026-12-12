@@ -21,7 +21,6 @@ using digital_wellbeing_app.Views.Sound;
 using digital_wellbeing_app.Views.Welcome;
 using MaterialDesignThemes.Wpf;
 using Microsoft.Win32;
-using Microsoft.Toolkit.Uwp.Notifications;
 
 namespace digital_wellbeing_app.MainWindow
 {
@@ -541,31 +540,17 @@ namespace digital_wellbeing_app.MainWindow
         }
 
         /// <summary>
-        /// Windows only shows a toast sent under this process's own app identity: the Store
-        /// package's, or the one Velopack gives the Setup.exe install (its Start menu shortcut
-        /// carries the same ID). A toast under any other ID is stored but never shown, so without
-        /// an identity this is false and the alert goes to the tray balloon.
-        /// </summary>
-        private static bool HasToastIdentity()
-            => Services.PackagedAppInfo.IsPackaged
-               || (GetCurrentProcessExplicitAppUserModelID(out var appId) == 0 && !string.IsNullOrEmpty(appId));
-
-        [System.Runtime.InteropServices.DllImport("shell32.dll")]
-        private static extern int GetCurrentProcessExplicitAppUserModelID(
-            [System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.LPWStr)] out string appId);
-
-        /// <summary>
         /// A toast that has left the screen sits in the Notification Center, and a click there is
         /// not delivered to the toast object. Windows hands it to a COM activator registered for
-        /// the app instead (and starts Pulse first if it is not running). The toolkit registers
-        /// that activator when this handler is added, so it is added once, at startup.
+        /// the app instead (and starts Pulse first if it is not running). <see cref="Services.ToastService"/>
+        /// registers that activator, so this runs once, at startup.
         /// </summary>
         private void RegisterToastActivation()
         {
             try
             {
-                if (HasToastIdentity())
-                    ToastNotificationManagerCompat.OnActivated += OnToastActivated;
+                if (Services.ToastService.HasIdentity)
+                    Services.ToastService.Initialize(OnToastActivated);
             }
             catch (Exception ex)
             {
@@ -574,10 +559,8 @@ namespace digital_wellbeing_app.MainWindow
         }
 
         // Runs on a COM thread: hand over to the UI thread.
-        private void OnToastActivated(ToastNotificationActivatedEventArgsCompat e)
+        private void OnToastActivated(string? action)
         {
-            var args = ToastArguments.Parse(e.Argument);
-            args.TryGetValue(Services.NotificationRouting.ArgumentName, out string? action);
             Dispatcher.BeginInvoke(() => HandleNotificationClick(action));
         }
 
@@ -609,21 +592,16 @@ namespace digital_wellbeing_app.MainWindow
         /// <summary>
         /// The one way Pulse tells the user something: a Windows toast, or a tray balloon when
         /// there is no app identity. Clicking it brings Pulse forward and opens the place that
-        /// <paramref name="action"/> names. Text is escaped by the toolkit, so callers pass plain text.
+        /// <paramref name="action"/> names. Text is escaped by <see cref="Services.ToastService"/>, so callers pass plain text.
         /// </summary>
         private void ShowNotification(string title, string body, string action)
         {
             try
             {
-                if (!HasToastIdentity())
+                if (!Services.ToastService.HasIdentity)
                     throw new InvalidOperationException("No app identity for notifications");
 
-                new ToastContentBuilder()
-                    .AddArgument(Services.NotificationRouting.ArgumentName, action)
-                    .AddText(title)
-                    .AddText(body)
-                    .AddAudio(new Uri("ms-winsoundevent:Notification.Default"))
-                    .Show();
+                Services.ToastService.Show(title, body, action);
             }
             catch (Exception ex)
             {

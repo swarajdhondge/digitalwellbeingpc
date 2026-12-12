@@ -47,7 +47,6 @@
     <PackageReference Include="Velopack" Version="1.2.161" />
     <!-- Toast clicks from the Notification Center reach an unpackaged app only through a registered
          COM activator; this package registers it (and the MSIX build declares it in its manifest). -->
-    <PackageReference Include="Microsoft.Toolkit.Uwp.Notifications" Version="7.1.3" />
   </ItemGroup>
 
   <ItemGroup>

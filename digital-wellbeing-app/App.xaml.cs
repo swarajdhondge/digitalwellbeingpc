@@ -29,7 +29,7 @@ namespace digital_wellbeing_app
                     {
                         Services.CommandLinePath.Remove(AppContext.BaseDirectory);
                         // Remove the toast registration (app ID and COM activator) from the user's registry.
-                        Microsoft.Toolkit.Uwp.Notifications.ToastNotificationManagerCompat.Uninstall();
+                        Services.ToastService.Uninstall();
                     })
                     .Run();
 
