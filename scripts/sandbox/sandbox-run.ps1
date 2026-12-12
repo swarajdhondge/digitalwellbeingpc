@@ -60,6 +60,7 @@ function Check-Smoke {
   $wc = Wait-Toast 30 { [void][W]::SendMessage((Pulse-Hwnd), 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) }   # WM_CLOSE
   Start-Sleep 3; Shot 'smoke-close-alert'
   $balloons = @(Pulse-Log | Select-String 'Toast not available').Count
+  Pulse-Log | Set-Content (Join-Path $script:dir 'smoke-close-alert-pulse.log')
   Write-Result $(if ($wc -ge 0 -and $balloons -eq 0) { 'PASS' } else { 'FAIL' }) 'smoke-close-alert' "Pulse started from the shortcut; alert after closing the window seen after ${wc}s, tray balloon fallback lines in the log=$balloons"
 
   Test-AlertClick 'goal' 'Pulse in front on the Dashboard' { param($front, $title) $front -and $title.StartsWith('Good ') }

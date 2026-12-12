@@ -605,7 +605,7 @@ namespace digital_wellbeing_app.MainWindow
             }
             catch (Exception ex)
             {
-                Services.LogService.Info($"Toast not available, using tray balloon: {ex.Message}");
+                Services.LogService.Info($"Toast not available, using tray balloon: {ex.GetType().Name} 0x{ex.HResult:X8}: {ex.Message}\n{ex.StackTrace}");
 
                 if (_trayIcon != null)
                 {
