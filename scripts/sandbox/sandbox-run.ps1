@@ -57,7 +57,7 @@ function Check-Smoke {
 
   # Pulse started like a user starts it (the Start menu shortcut): the first close of the window sends a real alert,
   # which must be a Windows toast and not the tray balloon.
-  $wc = Wait-Toast 30 { [void][W]::SendMessage((Pulse-Hwnd), 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) }   # WM_CLOSE
+  $wc = Wait-Toast 30 { [void][W]::PostMessage((Pulse-Hwnd), 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) }   # WM_CLOSE, posted like the click on the X does
   Start-Sleep 3; Shot 'smoke-close-alert'
   $balloons = @(Pulse-Log | Select-String 'Toast not available').Count
   Pulse-Log | Set-Content (Join-Path $script:dir 'smoke-close-alert-pulse.log')
@@ -214,7 +214,7 @@ function Check-Upgrade {
   # The old build registers for notifications when it starts. It has no --test-notify, so make it show a real alert:
   # the first close of the window sends the "Pulse is still running" alert. It stays in the Notification Center.
   $regOld = @(Get-ToastRegistration)
-  $wOld = Wait-Toast 30 { [void][W]::SendMessage((Pulse-Hwnd), 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) }   # WM_CLOSE
+  $wOld = Wait-Toast 30 { [void][W]::PostMessage((Pulse-Hwnd), 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) }   # WM_CLOSE, posted like the click on the X does
   Shot 'upgrade-old-alert'
   Start-Sleep 12
   $aumid = Get-PulseAumid
