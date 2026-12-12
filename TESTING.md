@@ -100,6 +100,7 @@ Sandbox checks: only a check with a proven date below has run end to end. The ot
 | `ui` | 2026-11-25 |
 | `upgrade` | 2026-11-25 |
 | `msix` | 2026-11-25 |
+| `apply` | 2026-12-12 |
 
 | Component | What can break | Proof | Level |
 |---|---|---|---|
