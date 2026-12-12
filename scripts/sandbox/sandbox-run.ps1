@@ -677,6 +677,7 @@ function Check-InApp {
   Seed-Fixture
   Write-Settings @{ FirstRunCompleted = $true; Theme = 'Light'; BreakReminder_Enabled = $true; BreakReminder_Interval = 30 }
   $before = Get-OldApps
+  try { $t0 = Get-Date; $rl = Invoke-RestMethod 'https://api.github.com/repos/swarajdhondge/digitalwellbeingpc/releases/latest' -UseBasicParsing -TimeoutSec 30 -Headers @{ 'User-Agent' = 'pulse-release-check' }; Log "network probe: latest release $($rl.tag_name) in $([int]((Get-Date) - $t0).TotalMilliseconds) ms" } catch { Log "network probe failed: $_" }
   $null = Start-Pulse; Place-Pulse
   $auto = Wait-Dialog 'Update Available' 45        # the old version's own check runs 5 s after the start; the box blocks the window
   if ($auto) {
@@ -690,6 +691,8 @@ function Check-InApp {
   Shot 'inapp-before-click'
   Invoke-El $btn
   $d = Wait-Dialog 'Update Available' 90
+  $st = @([Windows.Automation.AutomationElement]::FromHandle((Pulse-Hwnd)).FindAll([Windows.Automation.TreeScope]::Descendants, (New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::ControlTypeProperty), [Windows.Automation.ControlType]::Text)) | ForEach-Object { $_.Current.Name } | Where-Object { $_ -match 'update|Checking|reach|version' }) -join ' | '
+  Log "status texts after the click: $st"
   Shot 'inapp-dialog'
   $text = if ($d) { Dialog-Text $d } else { '' }
   Write-Result $(if ($d) { 'PASS' } else { 'FAIL' }) 'inapp-found' "after the button the old version $v1 showed $(if ($d) { "'Update Available': $text" } else { 'no dialog within 90 s' }); its own check on start showed a dialog=$([bool]$auto)"
