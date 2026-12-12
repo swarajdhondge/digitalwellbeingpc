@@ -210,6 +210,7 @@ function Check-Upgrade {
   Shot 'upgrade-old-alert'
   Start-Sleep 12
   $aumid = Get-PulseAumid
+  Pulse-Log | Set-Content (Join-Path $script:dir 'old-build-pulse.log')
   Open-NotificationCenter; Shot 'upgrade-nc-before-update'; Close-NotificationCenter    # the old build's alert is in the list
   Write-Result $(if ($wOld -ge 0 -and $regOld.Count -ge 3) { 'PASS' } else { 'FAIL' }) 'upgrade-old-alert' "old build showed its alert after ${wOld}s; registration before the update: $($regOld -join ' | ')"
   # Like a user: run the new Setup.exe over the old install while Pulse is running, then click Update.
