@@ -662,8 +662,8 @@ function Wait-Dialog([string]$title, [int]$seconds) {
   return $null
 }
 function Dialog-Text($d) {
-  $t = $d.FindAll([Windows.Automation.TreeScope]::Descendants, (New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::ControlTypeProperty), [Windows.Automation.ControlType]::Text))
-  return (@($t | ForEach-Object { $_.Current.Name }) -join ' ' -replace '\s+', ' ')
+  $t = $d.FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition)
+  return (@($t | Where-Object { $_.Current.ControlType.ProgrammaticName -eq 'ControlType.Text' } | ForEach-Object { $_.Current.Name }) -join ' ' -replace '\s+', ' ')
 }
 function Press-Dialog($d, [string]$name) {
   $b = $d.FindFirst([Windows.Automation.TreeScope]::Descendants, (New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::NameProperty), $name))
@@ -691,7 +691,7 @@ function Check-InApp {
   Shot 'inapp-before-click'
   Invoke-El $btn
   $d = Wait-Dialog 'Update Available' 90
-  $st = @([Windows.Automation.AutomationElement]::FromHandle((Pulse-Hwnd)).FindAll([Windows.Automation.TreeScope]::Descendants, (New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::ControlTypeProperty), [Windows.Automation.ControlType]::Text)) | ForEach-Object { $_.Current.Name } | Where-Object { $_ -match 'update|Checking|reach|version' }) -join ' | '
+  $st = @([Windows.Automation.AutomationElement]::FromHandle((Pulse-Hwnd)).FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.Name } | Where-Object { $_ -match 'update|Checking|reach|version' }) -join ' | '
   Log "status texts after the click: $st"
   Shot 'inapp-dialog'
   $text = if ($d) { Dialog-Text $d } else { '' }
