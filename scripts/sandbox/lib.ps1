@@ -281,6 +281,25 @@ function Get-ToastRegistration {
   return $found
 }
 
+# The app ID of Pulse's registration, and what the Notification Center holds for it.
+function Get-PulseAumid { return ((Get-ToastRegistration | Where-Object { $_ -like 'AppUserModelId *' } | Select-Object -First 1) -replace '^AppUserModelId (\S+) .*', '$1') }
+function Get-ToastHistoryCount([string]$aumid) {
+  try {
+    [void][Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]
+    return @([Windows.UI.Notifications.ToastNotificationManager]::History.GetHistory($aumid)).Count
+  } catch { Log "toast history failed: $_"; return -1 }
+}
+# An alert written the way Pulse 2.5.0 (the Microsoft.Toolkit.Uwp.Notifications library) wrote it: launch="action=limit".
+function Show-OldFormatToast([string]$aumid) {
+  try {
+    [void][Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]
+    [void][Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime]
+    $xml = New-Object Windows.Data.Xml.Dom.XmlDocument
+    $xml.LoadXml('<toast launch="action=limit"><visual><binding template="ToastGeneric"><text>Old format alert</text><text>Launch argument as 2.5.0 wrote it</text></binding></visual><audio src="ms-winsoundevent:Notification.Default" /></toast>')
+    [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($aumid).Show([Windows.UI.Notifications.ToastNotification]::new($xml))
+  } catch { Log "old format toast failed: $_" }
+}
+
 # ---------------------------------------------------------------- standard step: logs
 function Collect-Logs {
   Kill-Pulse

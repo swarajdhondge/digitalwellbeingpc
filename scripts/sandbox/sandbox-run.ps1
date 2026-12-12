@@ -209,6 +209,7 @@ function Check-Upgrade {
   $wOld = Wait-Toast 30 { [void][W]::SendMessage((Pulse-Hwnd), 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) }   # WM_CLOSE
   Shot 'upgrade-old-alert'
   Start-Sleep 12
+  $aumid = Get-PulseAumid; $histBefore = Get-ToastHistoryCount $aumid
   Write-Result $(if ($wOld -ge 0 -and $regOld.Count -ge 3) { 'PASS' } else { 'FAIL' }) 'upgrade-old-alert' "old build showed its alert after ${wOld}s; registration before the update: $($regOld -join ' | ')"
   # Like a user: run the new Setup.exe over the old install while Pulse is running, then click Update.
   Start-Process "$inRoot\new\Setup.exe"
@@ -240,17 +241,23 @@ function Check-Upgrade {
   $keptSettings = (Get-Content "$pdir\settings.json" -Raw) -match 'Light'
   Write-Result $(if ($keptSettings -and $sameApps) { 'PASS' } else { 'FAIL' }) 'upgrade-data' "settings kept=$keptSettings, every seeded row of 'pulse apps --week' unchanged=$sameApps"
 
-  # Notifications over the update. 1: the alert the old build left in the Notification Center, clicked while Pulse is
-  # closed, must still start Pulse and bring it forward. 2: the new build shows an alert and its click opens the page.
-  # 3: there is still one registration: the same app ID and class ID as before, and one entry in Windows Settings.
-  Kill-Pulse
+  # Notifications over the update. 1: the new build shows an alert and its click opens the page. 2: an alert in the old
+  # format (launch argument "action=limit"), clicked while Pulse is closed, starts Pulse and opens the page. 3: there is
+  # still one registration: the same app ID and class ID as before, and one entry in Windows Settings.
+  # Setup.exe over an old install runs the old build's uninstall hook (Velopack), which clears its alerts from the
+  # Notification Center; the counts below show whether the old build's alert survived, and Velopack.log shows the hooks.
+  $histAfter = Get-ToastHistoryCount $aumid
+  Copy-Item (Join-Path $appDir 'Velopack.log') (Join-Path $script:dir 'velopack.log') -ErrorAction SilentlyContinue
+  Log "old build's alerts in the Notification Center: $histBefore before the update, $histAfter after it"
+  Test-AlertClick 'goal' 'Dashboard' { param($f, $t) $f -and $t.StartsWith('Good ') } $false 'upgrade-'
+  $null = Wait-Toast 20 { Show-OldFormatToast $aumid }
+  Start-Sleep 12; Kill-Pulse
   Click-NotificationCenter
   for ($i = 0; $i -lt 40; $i++) { if (Get-Process DigitalWellbeing -ErrorAction SilentlyContinue) { break }; Start-Sleep 1 }
   Start-Sleep 8
-  Shot 'upgrade-old-alert-after-click'; Close-NotificationCenter
-  $front = Pulse-Front
-  Write-Result $(if ($front) { 'PASS' } else { 'FAIL' }) 'upgrade-old-alert-click' "alert of the old build clicked after the update, Pulse was closed; pulseInFront=$front"
-  Test-AlertClick 'goal' 'Dashboard' { param($f, $t) $f -and $t.StartsWith('Good ') } $false 'upgrade-'
+  Shot 'upgrade-old-format-after-click'; Close-NotificationCenter
+  $front = Pulse-Front; $title = Pulse-Title
+  Write-Result $(if ($front -and $title -eq 'Limits') { 'PASS' } else { 'FAIL' }) 'upgrade-old-format-click' "alert in the old format clicked while Pulse was closed; pulseInFront=$front title='$title' (old build's own alert in the Notification Center: $histBefore before the update, $histAfter after)"
   $regNew = @(Get-ToastRegistration)
   $oldOnly = @($regOld | Where-Object { $_ -notlike 'NotificationSettings *' }); $newOnly = @($regNew | Where-Object { $_ -notlike 'NotificationSettings *' })
   $same = (-not (Compare-Object $oldOnly $newOnly))
