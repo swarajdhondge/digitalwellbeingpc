@@ -41,6 +41,7 @@ scripts\sandbox\run-release-check.ps1 -Setup <path to Setup.exe> -Previous <prev
 scripts\sandbox\run-release-check.ps1 -Setup <path to Setup.exe> -Previous <previous tag> -Checks smoke,alerts,tracking,ui,upgrade
 scripts\sandbox\run-release-check.ps1 -Setup <path to Setup.exe> -Msix <path to .msix> -Checks msix
 scripts\sandbox\run-release-check.ps1 -Previous <old tag> -Package <path to DigitalWellbeingPC-<version>-full.nupkg> -Checks apply
+scripts\sandbox\run-release-check.ps1 -Previous <old tag> -Package <path to DigitalWellbeingPC-<version>-full.nupkg> -Checks owndata
 ```
 
 Limits of the harness: the Notification Center has no UI Automation tree, so the checks click its newest item and
@@ -54,6 +55,11 @@ The `apply` check is the path real users of an old version take. It installs the
 `Update.exe` applies the new full package (`Update.exe --silent apply --package <file>`, the command Velopack's `UpdateManager` builds).
 Old releases have no test feed, so the download step is not covered. `upgrade` and `apply` prove "data kept" against a reference copy
 that the fixture seeder wrote, so they do not need the old build to have the `pulse` tool. A run with no rows to compare is a `FAIL`.
+
+The `owndata` check proves the other half: data that an old version recorded itself, in its own folder and file layout. It installs the old
+Setup.exe, lets that Pulse run for about 4 minutes with input and two windows in turn, stops it, and reads the database with `FixtureSeeder --dump`
+(table row counts and screen time seconds per day). Then `Update.exe` applies the new package, and the same facts are read again.
+It takes about 10 minutes. It is `FAIL` when the old version recorded nothing.
 
 The script writes `PASS` and `FAIL` lines to `RESULTS.txt` in its run folder, with logs and screenshots. Run one
 sandbox at a time.
@@ -121,7 +127,7 @@ Sandbox checks: only a check with a proven date below has run end to end. The ot
 | Window, pages, navigation | A page is missing or empty | `ShellTests`; `smoke` | UI, S |
 | Relaunch after a crash | Hang or crash with an orphaned session | `FocusSessionServiceTests`, `SoakTests` | U, UI |
 | Setup.exe install and uninstall | Install fails, files left behind | `smoke` | S |
-| Update over an older version | Data or settings lost | `upgrade`, `apply` | S |
+| Update over an older version | Data or settings lost | `upgrade`, `apply`, `owndata` | S |
 | Store package (MSIX) | Package does not install, alert or alias fails | `msix` | S |
 | In-app update | Update not offered or not applied | Post-release check below | manual |
 | Tray icon and menu, start with Windows | Not covered by a script | Look at it before a release that touches them | manual |
@@ -141,6 +147,7 @@ A tag push builds and publishes the release at once. So run the sandbox checks b
    - pages, navigation, controls: `ui`
    - installer, Velopack, startup, data format: `upgrade` (and check the old data still opens)
    - run `apply` from the versions still in use (give it the new `-full.nupkg`): it covers the in-app update path that `upgrade` does not
+   - run `owndata` from the same versions: it proves data that the old version recorded itself still opens
    - anything in `digital-wellbeing-app.Package/` or the manifest: `msix`
 4. Fix every `FAIL`, or write down why it is not a bug. Do not push the tag on a `FAIL`.
    When all checks pass, push the `v*.*.*` tag. The release then publishes.

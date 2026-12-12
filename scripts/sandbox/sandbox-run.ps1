@@ -232,20 +232,9 @@ function Check-Upgrade {
   Write-Result $(if ($keptSettings -and $kept.Ok) { 'PASS' } else { 'FAIL' }) 'upgrade-data' "settings kept=$keptSettings, $($kept.Text)"
 }
 
-# The path real users of an old version take: the old Pulse has downloaded the new full package, and the OLD install's own
-# Update.exe applies it. The download half cannot be tested (old releases have no test feed), the apply half can.
-# Command line as UpdateManager.ApplyUpdatesAndRestart builds it (Velopack UpdateExe.cs): [--silent] apply [--package <file in the
-# packages folder>] [--waitPid <pid>] [--norestart]. The same options exist in Velopack 0.0.1298, 1.2.158 and 1.2.161 (the versions
-# of the old Pulse releases). Pulse is stopped, so there is no --waitPid. Without --norestart Update.exe starts the new Pulse.
-function Check-Apply {
-  $v1 = Install-Pulse "$inRoot\prev\Setup.exe"
-  if (-not $v1) { Write-Result 'FAIL' 'apply-version' 'the old Setup.exe did not install Pulse'; return }
-  Fresh-State; Kill-Pulse
-  Seed-Fixture
-  Write-Settings @{ FirstRunCompleted = $true; Theme = 'Light'; BreakReminder_Enabled = $true; BreakReminder_Interval = 30 }
-  $before = Get-OldApps
-  $null = Start-Pulse; Place-Pulse; Kill-Pulse           # the old build has opened the data once
-  $errors0 = @(Pulse-Log | Select-String -Pattern ' ERROR ').Count
+# The old install's own Update.exe applies the new full package, then waits for the new Pulse (it starts it itself).
+# Returns the new version, the exit code, whether Pulse runs with a window, the expected version and the arguments.
+function Apply-NewPackage {
   $nupkg = Get-ChildItem "$inRoot\pkg" -Filter *-full.nupkg | Select-Object -First 1
   $want = if ($job.ExpectedVersion) { $job.ExpectedVersion } else { $nupkg.Name -replace '^.*?-(\d[^-]*(?:-[^-]+)*)-full\.nupkg$', '$1' }
   # Like the download: the package sits in the packages folder of the old install.
@@ -268,6 +257,25 @@ function Check-Apply {
   Start-Sleep 8; Shot 'apply-after'
   # Velopack writes its own log: copy every log of the old install and the Velopack log folder next to the results.
   Get-ChildItem "$env:LOCALAPPDATA\velopack", $appDir -Filter *.log -ErrorAction SilentlyContinue | ForEach-Object { Copy-Item $_.FullName (Join-Path $script:dir ("velopack_" + $_.Name)) -Force }
+  return @{ V2 = $v2; Up = $up; Code = $code; Want = $want; Args = $a }
+}
+
+# The path real users of an old version take: the old Pulse has downloaded the new full package, and the OLD install's own
+# Update.exe applies it. The download half cannot be tested (old releases have no test feed), the apply half can.
+# Command line as UpdateManager.ApplyUpdatesAndRestart builds it (Velopack UpdateExe.cs): [--silent] apply [--package <file in the
+# packages folder>] [--waitPid <pid>] [--norestart]. The same options exist in Velopack 0.0.1298, 1.2.158 and 1.2.161 (the versions
+# of the old Pulse releases). Pulse is stopped, so there is no --waitPid. Without --norestart Update.exe starts the new Pulse.
+function Check-Apply {
+  $v1 = Install-Pulse "$inRoot\prev\Setup.exe"
+  if (-not $v1) { Write-Result 'FAIL' 'apply-version' 'the old Setup.exe did not install Pulse'; return }
+  Fresh-State; Kill-Pulse
+  Seed-Fixture
+  Write-Settings @{ FirstRunCompleted = $true; Theme = 'Light'; BreakReminder_Enabled = $true; BreakReminder_Interval = 30 }
+  $before = Get-OldApps
+  $null = Start-Pulse; Place-Pulse; Kill-Pulse           # the old build has opened the data once
+  $errors0 = @(Pulse-Log | Select-String -Pattern ' ERROR ').Count
+  $ap = Apply-NewPackage
+  $v2 = $ap.V2; $up = $ap.Up; $code = $ap.Code; $want = $ap.Want; $a = $ap.Args
   $okV = ($code -eq 0 -and $v2 -and $v2 -ne $v1 -and $v2 -like "$want*" -and $up)
   Write-Result $(if ($okV) { 'PASS' } else { 'FAIL' }) 'apply-version' "$v1 -> $v2 (expected $want), Update.exe $($a -join ' ') exit $code, Pulse running with a window=$up; log velopack-apply.log"
   $kept = Test-DataKept 'apply' $before
@@ -275,6 +283,108 @@ function Check-Apply {
   Write-Result $(if ($keptSettings -and $kept.Ok) { 'PASS' } else { 'FAIL' }) 'apply-data' "settings kept=$keptSettings, $($kept.Text)"
   $errors = @(Pulse-Log | Select-String -Pattern ' ERROR ').Count - $errors0
   Write-Result $(if ($errors -eq 0) { 'PASS' } else { 'FAIL' }) 'apply-log-errors' "error lines in the Pulse log since the update: $errors"
+}
+
+# Data that an OLD Pulse recorded itself, in its own folder and file layout, must survive the update. Nothing is seeded, and
+# nothing is written into %LocalAppData%\Pulse before the update (the new app only moves the old "Digital Wellbeing" folder
+# when Pulse does not exist yet). Needs -Previous and -Package like 'apply'.
+$localData = $env:LOCALAPPDATA
+function Old-DataDir { foreach ($n in 'Digital Wellbeing', 'Pulse') { if (Test-Path (Join-Path $localData "$n\digital_wellbeing.db")) { return Join-Path $localData $n } }; return $null }
+# Prints "size", "table <name> <rows>" and "screen <date> <seconds>" lines from a database file (FixtureSeeder --dump, raw SQL).
+function Dump-Db([string]$db, [string]$file) {
+  $o = @(& "$inRoot\fixseeder\FixtureSeeder.exe" --dump $db 2>&1 | ForEach-Object { "$_" })
+  Set-Content $file $o
+  $t = @{}; $scr = @{}; $size = 0
+  foreach ($l in $o) {
+    if ($l -match '^size (\d+)$') { $size = [long]$Matches[1] }
+    elseif ($l -match '^table (\S+) (\d+)$') { $t[$Matches[1]] = [int]$Matches[2] }
+    elseif ($l -match '^screen (\S+) (\d+)$') { $scr[$Matches[1]] = [int]$Matches[2] }
+  }
+  return @{ Size = $size; Tables = $t; Screen = $scr; Text = ($o -join '; ') }
+}
+function Count-Errors([string]$dir) { return @(Get-ChildItem $dir -Recurse -Filter *.log -ErrorAction SilentlyContinue | Get-Content -ErrorAction SilentlyContinue | Select-String -Pattern ' ERROR ').Count }
+# Clicks the first button whose name looks like a first-run step, up to $rounds times. Returns the names it clicked.
+function Pass-FirstRun([int]$rounds = 6) {
+  $clicked = @()
+  for ($i = 0; $i -lt $rounds; $i++) {
+    Shot "owndata-first-run-$i"
+    $btn = $null
+    try {
+      $cond = New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::ControlTypeProperty), ([Windows.Automation.ControlType]::Button)
+      foreach ($e in (Ui-Win).FindAll([Windows.Automation.TreeScope]::Descendants, $cond)) {
+        try { if ($e.Current.Name -match '^(Get started|Start|Continue|Next|Skip|Skip for now|Done|Finish|Got it|Let.s go|OK|Close)$' -and -not $e.Current.IsOffscreen) { $btn = $e; break } } catch {}
+      }
+    } catch {}
+    if (-not $btn) { break }
+    $clicked += $btn.Current.Name; Ui-Click $btn; Start-Sleep 3
+  }
+  return $clicked
+}
+# Moves the focus between two windows now and then, so app usage rows exist, and sends input all the time.
+function Switch-Windows([int]$seconds, $npHwnd) {
+  $t0 = Get-Date; $i = 0
+  while (((Get-Date) - $t0).TotalSeconds -lt $seconds) {
+    $h = if ($i % 2 -eq 0) { $npHwnd } else { Pulse-Hwnd }
+    [W]::ShowWindow($h, 9) | Out-Null; [W]::SetForegroundWindow($h) | Out-Null
+    for ($k = 0; $k -lt 4; $k++) { Nudge; Start-Sleep 5 }
+    $i++
+  }
+}
+function Check-OwnData {
+  $v1 = Install-Pulse "$inRoot\prev\Setup.exe"
+  if (-not $v1) { Write-Result 'FAIL' 'owndata-version' 'the old Setup.exe did not install Pulse'; return }
+  Kill-Pulse
+  $null = Start-Pulse; Place-Pulse
+  $clicked = Pass-FirstRun
+  Log "owndata first-run buttons clicked: $($clicked -join ', ')"
+  $np = Start-Process notepad -PassThru; Start-Sleep 4
+  $npH = (Get-Process notepad -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1).MainWindowHandle
+  if (-not $npH) { Log 'notepad has no window'; $npH = Pulse-Hwnd } else { [W]::MoveWindow($npH, 900, 120, 800, 600, $true) | Out-Null }
+  Switch-Windows 180 $npH
+  Start-Sleep 35                                       # the running app saves its live count every 30 s
+  Shot 'owndata-old-running'
+  Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process -Force
+  Kill-Pulse
+  $dirOld = Old-DataDir
+  if (-not $dirOld) { Write-Result 'FAIL' 'owndata-recorded' "the old version $v1 wrote no digital_wellbeing.db in 'Digital Wellbeing' or 'Pulse'"; return }
+  $oldName = Split-Path $dirOld -Leaf
+  # One setting changed in the old version's own settings file (while it is stopped), so "settings kept" has something to compare.
+  $sf = Join-Path $dirOld 'settings.json'
+  $sj = if (Test-Path $sf) { Get-Content $sf -Raw | ConvertFrom-Json } else { [pscustomobject]@{} }
+  $sj | Add-Member -NotePropertyName 'BreakReminder_Interval' -NotePropertyValue 37 -Force
+  ($sj | ConvertTo-Json) | Set-Content $sf -Encoding UTF8
+  $b = Dump-Db (Join-Path $dirOld 'digital_wellbeing.db') "$script:dir\owndata-before.txt"
+  $errors0 = Count-Errors $dirOld
+  $today = Get-Date -Format 'yyyy-MM-dd'
+  $secB = if ($b.Screen.ContainsKey($today)) { $b.Screen[$today] } else { 0 }
+  $screenRows = @($b.Tables.Keys | Where-Object { $_ -like 'ScreenTime*' } | ForEach-Object { $b.Tables[$_] } | Measure-Object -Sum).Sum
+  $appRows = @($b.Tables.Keys | Where-Object { $_ -like 'AppUsage*' } | ForEach-Object { $b.Tables[$_] } | Measure-Object -Sum).Sum
+  $okRec = (($secB -ge 120 -or $screenRows -ge 1) -and $appRows -ge 1)
+  Write-Result $(if ($okRec) { 'PASS' } else { 'FAIL' }) 'owndata-recorded' "old version $v1 recorded in folder '$oldName': screen time today $secB s, screen time rows $screenRows, app usage rows $appRows, db $($b.Size) bytes, first-run buttons clicked: $($clicked -join ', '); owndata-before.txt"
+  $ap = Apply-NewPackage
+  $okV = ($ap.Code -eq 0 -and $ap.V2 -and $ap.V2 -ne $v1 -and $ap.V2 -like "$($ap.Want)*" -and $ap.Up)
+  Write-Result $(if ($okV) { 'PASS' } else { 'FAIL' }) 'owndata-version' "$v1 -> $($ap.V2) (expected $($ap.Want)), Update.exe exit $($ap.Code), Pulse running with a window=$($ap.Up); log velopack-apply.log"
+  Start-Sleep 30
+  $td = Run-Cli @('today'); $wk = Run-Cli @('apps', '--week')
+  Set-Content "$script:dir\owndata-cli.txt" @("today => $($td.Code)", $td.Text, "apps --week => $($wk.Code)", $wk.Text)
+  $mNew = Get-ScreenMinutes
+  Kill-Pulse
+  $dbNew = Join-Path $pdir 'digital_wellbeing.db'
+  $inNew = Test-Path $dbNew
+  $a = if ($inNew) { Dump-Db $dbNew "$script:dir\owndata-after.txt" } else { @{ Size = 0; Tables = @{}; Screen = @{}; Text = 'no database' } }
+  $oldGone = -not (Test-Path (Join-Path $localData 'Digital Wellbeing'))
+  if ($oldName -eq 'Digital Wellbeing') {
+    $okF = ($oldGone -and $inNew); $case = "moved from 'Digital Wellbeing' to 'Pulse': old folder gone=$oldGone, Pulse holds the database=$inNew"
+  } else { $okF = $inNew; $case = "folder was already 'Pulse': Pulse holds the database=$inNew" }
+  Write-Result $(if ($okF) { 'PASS' } else { 'FAIL' }) 'owndata-folder' $case
+  $lost = @($b.Tables.Keys | Where-Object { -not $a.Tables.ContainsKey($_) -or $a.Tables[$_] -lt $b.Tables[$_] } | ForEach-Object { "$_ $($b.Tables[$_])->$(if ($a.Tables.ContainsKey($_)) { $a.Tables[$_] } else { 'missing' })" })
+  $secA = if ($a.Screen.ContainsKey($today)) { $a.Screen[$today] } else { 0 }
+  $minB = [int][Math]::Floor($secB / 60)
+  $okK = ($okRec -and $lost.Count -eq 0 -and $secA -ge $secB -and $td.Code -eq 0 -and $mNew -ge $minB)
+  $kSet = (Get-Content (Join-Path $pdir 'settings.json') -Raw -ErrorAction SilentlyContinue) -match '"BreakReminder_Interval":\s*37'
+  Write-Result $(if ($okK -and $kSet) { 'PASS' } else { 'FAIL' }) 'owndata-kept' "tables before $($b.Tables.Count) after $($a.Tables.Count), fewer rows or missing: $($lost.Count)$(if ($lost) { ' (' + ($lost -join '; ') + ')' }); screen time today before $secB s after $secA s; pulse today exit $($td.Code) shows $mNew min (old recorded $minB min); db $($b.Size) -> $($a.Size) bytes; setting BreakReminder_Interval 37 kept=$kSet"
+  $errors = (Count-Errors $pdir) - $errors0
+  Write-Result $(if ($errors -eq 0) { 'PASS' } else { 'FAIL' }) 'owndata-log-errors' "error lines in the Pulse log since the update: $errors"
 }
 
 # Starts Pulse like Windows does at sign-in (--startup) and points it at a test feed folder (see TESTING.md, test-only switches).
@@ -529,6 +639,7 @@ try {
         'msix'     { Check-Msix }
         'upgrade'  { Check-Upgrade }
         'apply'    { Check-Apply }
+        'owndata'  { Check-OwnData }
         'update'   { Check-Update }
         'shutdown' { Check-Shutdown }
         'pending'  { Check-Pending }

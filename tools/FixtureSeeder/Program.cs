@@ -9,6 +9,7 @@
 // Usage:
 //   dotnet run --project tools/FixtureSeeder
 //   dotnet run --project tools/FixtureSeeder -- --db "C:\tmp\fixture.db"
+//   dotnet run --project tools/FixtureSeeder -- --dump "C:\tmp\fixture.db"   (read only: prints facts, seeds nothing)
 //
 // Environment override (lower precedence than --db):
 //   PULSE_FIXTURE_DB   path to the DB file to seed
@@ -19,6 +20,31 @@
 using SQLite;
 using digital_wellbeing_app.Models;
 using digital_wellbeing_app.Services;
+
+// ---- --dump <db>: print what a database holds, with raw SQL (no model classes), so it also reads files of old versions.
+// Works on a copy, so a running Pulse or a leftover -wal file does no harm and the original stays untouched.
+for (int i = 0; i < args.Length - 1; i++)
+{
+    if (args[i] != "--dump") continue;
+    var src = args[i + 1];
+    var tmp = Path.Combine(Path.GetTempPath(), "pulse-dump-" + Guid.NewGuid().ToString("N"));
+    Directory.CreateDirectory(tmp);
+    var copy = Path.Combine(tmp, "d.db");
+    foreach (var ext in new[] { "", "-wal", "-shm" })
+        if (File.Exists(src + ext)) File.Copy(src + ext, copy + ext, true);
+    Console.WriteLine($"size {new FileInfo(src).Length}");
+    using var d = new SQLiteConnection(copy, SQLiteOpenFlags.ReadWrite | SQLiteOpenFlags.FullMutex);
+    var tables = d.QueryScalars<string>("select name from sqlite_master where type='table' and name not like 'sqlite_%' order by name");
+    foreach (var t in tables) Console.WriteLine($"table {t} {d.ExecuteScalar<int>($"select count(*) from \"{t}\"")}");
+    // Screen time seconds per day: the daily total table, or the single sessions when only those exist.
+    if (tables.Contains("ScreenTimePeriod"))
+        foreach (var r in d.QueryScalars<string>("select SessionDate || ' ' || sum(AccumulatedActiveSeconds) from ScreenTimePeriod group by SessionDate order by SessionDate"))
+            Console.WriteLine($"screen {r}");
+    else if (tables.Contains("ScreenTimeSession"))
+        foreach (var r in d.QueryScalars<string>("select SessionDate || ' ' || sum(DurationSeconds) from ScreenTimeSession group by SessionDate order by SessionDate"))
+            Console.WriteLine($"screen {r}");
+    return;
+}
 
 // ---- Resolve the target DB path -------------------------------------------------
 // Precedence: --db <path>  >  PULSE_FIXTURE_DB  >  the app's real DB path.
