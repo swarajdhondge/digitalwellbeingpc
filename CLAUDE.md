@@ -4,9 +4,9 @@ These rules apply to every Claude session in this repo, local or cloud.
 
 ## Replies
 
-- Keep every reply short: 4 lines or fewer, with one ask at the end.
+- Keep every reply short: 4 lines or fewer, with one ask at the end. The founder reads replies on his phone.
 - Lead with the result. Use short, plain words.
-- Do not use em dashes.
+- Use commas, colons or full stops, not em dashes: the founder does not want them in any text.
 - Recommend one path. Do not list options you will not take.
 - Only claim what you checked in this session.
 
@@ -14,7 +14,8 @@ These rules apply to every Claude session in this repo, local or cloud.
 
 - Never print, log or commit a secret value. Keys live in the environment, not in files.
 - Never force-push or rewrite history. Use ordinary merge commits.
-- Ask before you delete real data.
+- Ask before you delete real data, for example users' tracking data or backups, GitHub releases,
+  tags, issues, or branches you did not create. A deletion cannot be undone.
 - Fix bugs by root cause. Reproduce first, then fix.
 
 ## Code
