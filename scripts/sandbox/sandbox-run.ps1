@@ -334,17 +334,22 @@ function Check-OwnData {
   $v1 = Install-Pulse "$inRoot\prev\Setup.exe"
   if (-not $v1) { Write-Result 'FAIL' 'owndata-version' 'the old Setup.exe did not install Pulse'; return }
   Kill-Pulse
+  # Old releases need the .NET Desktop Runtime (like on a user's PC); the sandbox has none, so use the host's, mapped read-only.
+  # It is removed again before the update, so the new build starts under the sandbox's own conditions.
+  $env:DOTNET_ROOT = "$desk\dotnet"
   $null = Start-Pulse; Place-Pulse
   $clicked = Pass-FirstRun
   Log "owndata first-run buttons clicked: $($clicked -join ', ')"
-  $np = Start-Process notepad -PassThru; Start-Sleep 4
-  $npH = (Get-Process notepad -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1).MainWindowHandle
-  if (-not $npH) { Log 'notepad has no window'; $npH = Pulse-Hwnd } else { [W]::MoveWindow($npH, 900, 120, 800, 600, $true) | Out-Null }
+  # The sandbox has no Notepad: a console window is the second window.
+  $np = Start-Process cmd -ArgumentList '/k', 'title Other window' -PassThru; Start-Sleep 4
+  $npH = (Get-Process -Id $np.Id -ErrorAction SilentlyContinue).MainWindowHandle
+  if (-not $npH) { Log 'second window has no handle'; $npH = Pulse-Hwnd } else { [W]::MoveWindow($npH, 900, 120, 800, 600, $true) | Out-Null }
   Switch-Windows 180 $npH
   Start-Sleep 35                                       # the running app saves its live count every 30 s
   Shot 'owndata-old-running'
-  Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process -Force
+  Stop-Process -Id $np.Id -Force -ErrorAction SilentlyContinue
   Kill-Pulse
+  Remove-Item Env:\DOTNET_ROOT
   $dirOld = Old-DataDir
   if (-not $dirOld) { Write-Result 'FAIL' 'owndata-recorded' "the old version $v1 wrote no digital_wellbeing.db in 'Digital Wellbeing' or 'Pulse'"; return }
   $oldName = Split-Path $dirOld -Leaf

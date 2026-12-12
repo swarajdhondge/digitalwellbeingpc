@@ -98,6 +98,8 @@ if ('ui' -in $list) {
     Write-Host 'Building the UI tests...'
     dotnet build (Join-Path $repoRoot 'UITests\UITests.csproj') -c Release -o (Join-Path $in 'uit') --nologo -v q
     if ($LASTEXITCODE -ne 0) { throw 'UI test build failed.' }
+}
+if ('ui' -in $list -or 'owndata' -in $list) {
     $dotnetDir = Split-Path (Get-Command dotnet).Source
     $dotnetFolder = "`n    <MappedFolder><HostFolder>$dotnetDir</HostFolder><SandboxFolder>C:\Users\WDAGUtilityAccount\Desktop\dotnet</SandboxFolder><ReadOnly>true</ReadOnly></MappedFolder>"
 }
