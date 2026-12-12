@@ -92,7 +92,7 @@ namespace digital_wellbeing_app.MainWindow
                 if (!string.IsNullOrEmpty(location))
                 {
                     var fvi = System.Diagnostics.FileVersionInfo.GetVersionInfo(location);
-                    SidebarVersionText.Text = $"v{fvi.ProductVersion ?? "2.5.0"}";
+                    SidebarVersionText.Text = $"v{fvi.ProductVersion ?? "2.6.0"}";
                 }
             }
             catch { /* Keep default text from XAML */ }

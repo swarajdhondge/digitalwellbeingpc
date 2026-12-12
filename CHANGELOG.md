@@ -1,12 +1,21 @@
 # Changelog
 
-## [Unreleased]
+## [v2.6.0] - 2026-12-12
+
+You choose how Pulse updates itself.
+
+**If you installed Pulse with `Setup.exe`:** open **Settings** and click **Check for updates** once. Pulse 2.5.0 and older skip the update check when Pulse starts with Windows, so most installs do not find this version by themselves. The Microsoft Store version is not affected.
 
 ### Features
 - **Choose how Pulse updates itself.** **Settings → About → Updates** has three choices: "Install automatically" (Pulse downloads the update in the background, installs it when you next quit, and a Windows notification says what was installed), "Download and ask me" (the default; Pulse downloads it and a Windows notification says "Pulse X is ready. Restart to update."; clicking it opens Settings, which has a "Restart now" button) and "Only when I check" (no background checks; the "Check for updates" button still works). The Microsoft Store version is still updated by the Store.
 
 ### Fixes
 - **Pulse now looks for updates when it starts with Windows, and every 24 hours while it runs.** Before, the check was skipped when Pulse started with Windows, ran once per launch, and asked in a pop-up window. It now checks 60 seconds after start, then every 24 hours, and only uses a Windows notification.
+- **"Download and ask me" never installs without your click.** A downloaded update waits for "Restart now", also after you quit Pulse and start it again.
+- **Every dropdown looks the same.** All dropdowns in Pulse now share one style, in the light and the dark theme.
+
+### Other
+- The data file now has a version number.
 
 ## [v2.5.0] - 2026-11-24
 
