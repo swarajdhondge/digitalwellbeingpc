@@ -1,7 +1,7 @@
 <#
   run-release-check.ps1 - run the release checks for one build in Windows Sandbox.
 
-  Needs a Windows 11 Pro machine with Windows Sandbox enabled, and the .NET SDK for the "ui" and "upgrade" checks.
+  Needs a Windows 11 Pro machine with Windows Sandbox enabled, and the .NET SDK for the "ui", "upgrade" and "apply" checks.
   Windows Sandbox only starts in the signed-in desktop session (see launch.cmd).
 
   Checks (comma separated, default smoke):
@@ -11,6 +11,7 @@
     ui        the FlaUI shell tests against the installed app
     msix      the Store package (needs -Msix)
     upgrade   old Setup.exe -> new Setup.exe over it, data kept (needs -Previous)
+    apply     the old install's own Update.exe applies the new full package, data kept (needs -Previous and -Package)
     dropdowns the shared dropdown style, closed and open, in the dark and the light theme
     pending   Download and ask me: a downloaded update waits for the click after a quit and a new start (needs -Feed)
     shutdown  a downloaded update is installed after Pulse is killed or told that Windows ends the session (needs -Feed)
@@ -29,6 +30,7 @@ param(
     [string]$Previous,                              # release tag of the version before it (for "upgrade"), for example v2.5.0
     [string]$Checks = 'smoke',
     [string]$Msix,                                  # the .msix to check (for "msix")
+    [string]$Package,                               # the new DigitalWellbeingPC-<version>-full.nupkg (for "apply")
     [string]$Feed,                                  # folder with a Velopack release feed (for "update")
     [string]$Feed2,                                 # folder with a feed that has one more version (for "update")
     [string]$ExpectedVersion,                       # the installed product version must start with this
@@ -42,13 +44,15 @@ param(
 $ErrorActionPreference = 'Stop'
 $sandboxDir = $PSScriptRoot
 $repoRoot = Split-Path (Split-Path $sandboxDir)
-$known = 'smoke', 'alerts', 'tracking', 'ui', 'msix', 'upgrade', 'update', 'shutdown', 'pending', 'dropdowns'
+$known = 'smoke', 'alerts', 'tracking', 'ui', 'msix', 'upgrade', 'apply', 'update', 'shutdown', 'pending', 'dropdowns'
 $list = @($Checks -split '[,\s]+' | Where-Object { $_ })
 foreach ($c in $list) { if ($c -notin $known) { throw "Unknown check '$c'. Known: $($known -join ', ')" } }
 if ('upgrade' -in $list -and -not $Previous) { throw 'The upgrade check needs -Previous <release tag>.' }
+if ('apply' -in $list -and -not $Previous) { throw 'The apply check needs -Previous <release tag>.' }
+if ('apply' -in $list -and ($Package -notlike '*-full.nupkg' -or -not (Test-Path $Package))) { throw 'The apply check needs -Package <path to the new DigitalWellbeingPC-<version>-full.nupkg>.' }
 if ('msix' -in $list -and (-not $Msix -or -not (Test-Path $Msix))) { throw 'The msix check needs -Msix <path to the .msix>.' }
 if (('update' -in $list -or 'shutdown' -in $list -or 'pending' -in $list) -and (-not $Feed -or -not (Test-Path $Feed))) { throw 'The update check needs -Feed <folder>.' }
-$needSetup = @($list | Where-Object { $_ -ne 'msix' }).Count -gt 0
+$needSetup = @($list | Where-Object { $_ -notin 'msix', 'apply' }).Count -gt 0
 if ($needSetup -and (-not $Setup -or -not (Test-Path $Setup))) { throw "Setup file not found: $Setup" }
 if (Get-Process vmmemWindowsSandbox -ErrorAction SilentlyContinue) { throw 'A Windows Sandbox is already running. Wait for it to end.' }
 
@@ -64,6 +68,11 @@ if ($Previous) {
     New-Item -ItemType Directory -Force (Join-Path $in 'prev') | Out-Null
     Write-Host "Downloading the previous release: $url"
     Invoke-WebRequest $url -OutFile (Join-Path $in 'prev\Setup.exe') -UseBasicParsing
+}
+
+if ('apply' -in $list) {
+    New-Item -ItemType Directory -Force (Join-Path $in 'pkg') | Out-Null
+    Copy-Item $Package (Join-Path $in 'pkg')
 }
 
 $msixName = ''; $msixPublisher = ''; $sdkFolder = ''
@@ -90,7 +99,7 @@ if ('ui' -in $list) {
     $dotnetDir = Split-Path (Get-Command dotnet).Source
     $dotnetFolder = "`n    <MappedFolder><HostFolder>$dotnetDir</HostFolder><SandboxFolder>C:\Users\WDAGUtilityAccount\Desktop\dotnet</SandboxFolder><ReadOnly>true</ReadOnly></MappedFolder>"
 }
-if ('upgrade' -in $list) {
+if ('upgrade' -in $list -or 'apply' -in $list) {
     Write-Host 'Publishing the fixture seeder...'
     dotnet publish (Join-Path $repoRoot 'tools\FixtureSeeder\FixtureSeeder.csproj') -c Release -r win-x64 --self-contained true -o (Join-Path $in 'fixseeder') --nologo -v q
     if ($LASTEXITCODE -ne 0) { throw 'Fixture seeder publish failed.' }
