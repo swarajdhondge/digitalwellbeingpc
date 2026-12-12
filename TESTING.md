@@ -62,7 +62,7 @@ Setup.exe, lets that Pulse run for about 4 minutes with input and two windows in
 (table row counts and screen time seconds per day). Then `Update.exe` applies the new package, and the same facts are read again.
 It takes about 10 minutes, because the old app writes to its database every 5 minutes. It is `FAIL` when the old version recorded nothing.
 
-The `inapp` check is the real in-app update, after the new release is public. The old install shows its "Update Available" box after one click on
+The `inapp` check is the real in-app update, after the new release is public. It is the only check where the sandbox has network access. The old install shows its "Update Available" box after one click on
 "Check for updates" in Settings. The check answers Yes, waits for the new version, and proves that the data is kept. It needs `-Previous` only.
 
 The script writes `PASS` and `FAIL` lines to `RESULTS.txt` in its run folder, with logs and screenshots. Run one

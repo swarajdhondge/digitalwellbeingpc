@@ -1,6 +1,6 @@
 <Configuration>
   <VGpu>Disable</VGpu>
-  <Networking>Disable</Networking>
+  <Networking>{{NETWORKING}}</Networking>
   <MemoryInMB>{{MEMORY_MB}}</MemoryInMB>
   <MappedFolders>
     <MappedFolder><HostFolder>{{SCRIPTS}}</HostFolder><SandboxFolder>C:\Users\WDAGUtilityAccount\Desktop\scripts</SandboxFolder><ReadOnly>true</ReadOnly></MappedFolder>

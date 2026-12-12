@@ -13,7 +13,7 @@
     upgrade   old Setup.exe -> new Setup.exe over it, data kept (needs -Previous)
     apply     the old install's own Update.exe applies the new full package, data kept (needs -Previous and -Package)
     owndata   data an old version recorded itself (its own folder and files) is kept by the update (needs -Previous and -Package)
-    inapp     the old install finds the newest GitHub release itself after one click on "Check for updates", installs it, data kept (needs -Previous; the release must be public)
+    inapp     the old install finds the newest GitHub release itself after one click on "Check for updates", installs it, data kept (needs -Previous; the release must be public; the only check with network access)
     dropdowns the shared dropdown style, closed and open, in the dark and the light theme
     pending   Download and ask me: a downloaded update waits for the click after a quit and a new start (needs -Feed)
     shutdown  a downloaded update is installed after Pulse is killed or told that Windows ends the session (needs -Feed)
@@ -120,7 +120,7 @@ foreach ($f in @(@('feed', $Feed), @('feed2', $Feed2))) {
 
 $wsb = Join-Path $run 'pulse-release-check.wsb'
 (Get-Content (Join-Path $sandboxDir 'pulse-sandbox.wsb.template') -Raw).
-    Replace('{{MEMORY_MB}}', "$MemoryMB").Replace('{{SCRIPTS}}', $sandboxDir).Replace('{{IN}}', $in).Replace('{{OUT}}', $out).
+    Replace('{{NETWORKING}}', $(if ('inapp' -in $list) { 'Default' } else { 'Disable' })).Replace('{{MEMORY_MB}}', "$MemoryMB").Replace('{{SCRIPTS}}', $sandboxDir).Replace('{{IN}}', $in).Replace('{{OUT}}', $out).
     Replace('{{DOTNET_FOLDER}}', $dotnetFolder + $sdkFolder + $feedFolders) | Set-Content $wsb -Encoding UTF8
 $launchCmd = Join-Path $run 'launch.cmd'
 "@echo off`r`ncall `"$(Join-Path $sandboxDir 'launch.cmd')`" `"$wsb`"`r`n" | Set-Content $launchCmd -Encoding ASCII
