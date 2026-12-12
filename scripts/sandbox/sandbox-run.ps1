@@ -358,10 +358,11 @@ function Check-OwnData {
   $np = Start-Process cmd -ArgumentList '/k', 'title Other window' -PassThru; Start-Sleep 4
   $npH = (Get-Process -Id $np.Id -ErrorAction SilentlyContinue).MainWindowHandle
   if (-not $npH) { Log 'second window has no handle'; $npH = Pulse-Hwnd } else { [W]::MoveWindow($npH, 900, 120, 800, 600, $true) | Out-Null }
-  Switch-Windows 180 $npH
-  Start-Sleep 35                                       # the running app saves its live count every 30 s
+  Switch-Windows 330 $npH                              # the app writes screen time and app usage to the database every 5 minutes
+  Start-Sleep 35
   Shot 'owndata-old-running'
   Stop-Process -Id $np.Id -Force -ErrorAction SilentlyContinue
+  if (Test-Path $cliExe) { $null = Run-Cli @('stop'); $null = Wait-NoPulse 20 }   # a normal quit saves what is pending (old builds without the tool: killed)
   Kill-Pulse
   Remove-Item Env:\DOTNET_ROOT
   $dirOld = Old-DataDir
