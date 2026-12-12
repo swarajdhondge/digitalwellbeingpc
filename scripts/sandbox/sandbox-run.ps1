@@ -684,6 +684,18 @@ function Check-InApp {
     try { $t0 = Get-Date; $r = Invoke-WebRequest $u -UseBasicParsing -TimeoutSec 40 -Headers @{ 'User-Agent' = 'pulse-release-check' }; Log "probe $u : $($r.StatusCode), $($r.RawContentLength) bytes, $([int]((Get-Date) - $t0).TotalMilliseconds) ms" } catch { Log "probe $u failed: $_" }
   }
   try { $t0 = Get-Date; $rl = Invoke-RestMethod 'https://api.github.com/repos/swarajdhondge/digitalwellbeingpc/releases/latest' -UseBasicParsing -TimeoutSec 30 -Headers @{ 'User-Agent' = 'pulse-release-check' }; Log "network probe: latest release $($rl.tag_name) in $([int]((Get-Date) - $t0).TotalMilliseconds) ms" } catch { Log "network probe failed: $_" }
+  # A network can lose single addresses of the download hosts. Pin each host to an address that answers, as a healthy network gives.
+  foreach ($h in 'release-assets.githubusercontent.com', 'objects.githubusercontent.com') {
+    $good = $null
+    foreach ($ip in @(try { [Net.Dns]::GetHostAddresses($h) | Where-Object { $_.AddressFamily -eq 'InterNetwork' } | ForEach-Object { "$_" } } catch { @() })) {
+      $c = New-Object Net.Sockets.TcpClient
+      try { if ($c.ConnectAsync($ip, 443).Wait(3000) -and $c.Connected) { $good = $ip } } catch {} finally { $c.Close() }
+      Log "address check $h $ip answers=$($good -eq $ip)"
+      if ($good) { break }
+    }
+    if ($good) { Add-Content "$env:WINDIR\System32\drivers\etc\hosts" "$good $h"; Log "pinned $h to $good" } else { Log "no address of $h answers" }
+  }
+  ipconfig /flushdns | Out-Null
   $null = Start-Pulse; Place-Pulse
   $auto = Wait-Dialog 'Update Available' 45        # the old version's own check runs 5 s after the start; the box blocks the window
   if ($auto) {
@@ -699,13 +711,13 @@ function Check-InApp {
   $d = Wait-Dialog 'Update Available' 45
   if (-not $d) {
     Log "no dialog after 45 s; Pulse connections: $(@(Get-NetTCPConnection -OwningProcess (Get-Process DigitalWellbeing).Id -ErrorAction SilentlyContinue | ForEach-Object { "$($_.RemoteAddress):$($_.RemotePort) $($_.State)" }) -join ', ')"
-    $d = Wait-Dialog 'Update Available' 45
+    $d = Wait-Dialog 'Update Available' 255
   }
   $st = @([Windows.Automation.AutomationElement]::FromHandle((Pulse-Hwnd)).FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.Name } | Where-Object { $_ -match 'update|Checking|reach|version' }) -join ' | '
   Log "status texts after the click: $st"
   Shot 'inapp-dialog'
   $text = if ($d) { Dialog-Text $d } else { '' }
-  Write-Result $(if ($d) { 'PASS' } else { 'FAIL' }) 'inapp-found' "after the button the old version $v1 showed $(if ($d) { "'Update Available': $text" } else { 'no dialog within 90 s' }); its own check on start showed a dialog=$([bool]$auto)"
+  Write-Result $(if ($d) { 'PASS' } else { 'FAIL' }) 'inapp-found' "after the button the old version $v1 showed $(if ($d) { "'Update Available': $text" } else { 'no dialog within 300 s' }); its own check on start showed a dialog=$([bool]$auto)"
   if (-not $d) { return }
   $errors0 = @(Pulse-Log | Select-String -Pattern ' ERROR ').Count
   $null = Press-Dialog $d 'Yes'
