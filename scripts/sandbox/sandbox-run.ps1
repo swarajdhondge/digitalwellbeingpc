@@ -312,11 +312,14 @@ function Pass-FirstRun([int]$rounds = 6) {
     try {
       $cond = New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::ControlTypeProperty), ([Windows.Automation.ControlType]::Button)
       foreach ($e in (Ui-Win).FindAll([Windows.Automation.TreeScope]::Descendants, $cond)) {
-        try { if ($e.Current.Name -match '^(Get started|Start|Continue|Next|Skip|Skip for now|Done|Finish|Got it|Let.s go|OK|Close)$' -and -not $e.Current.IsOffscreen) { $btn = $e; break } } catch {}
+        try { if ($e.Current.Name -match '^(Get started|Start|Continue|Next|Skip|Skip for now|Done|Finish|Got it|Let.s go|OK|Close)$' -and $e.Current.IsEnabled) { $btn = $e; break } } catch {}
       }
     } catch {}
     if (-not $btn) { break }
-    $clicked += $btn.Current.Name; Ui-Click $btn; Start-Sleep 3
+    # The button can sit below the visible part of a scrolled page, so a click at its position misses: invoke it.
+    $clicked += $btn.Current.Name
+    try { Invoke-El $btn } catch { Ui-Click $btn }
+    Start-Sleep 3
   }
   return $clicked
 }
