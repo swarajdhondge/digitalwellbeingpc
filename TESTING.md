@@ -42,6 +42,7 @@ scripts\sandbox\run-release-check.ps1 -Setup <path to Setup.exe> -Previous <prev
 scripts\sandbox\run-release-check.ps1 -Setup <path to Setup.exe> -Msix <path to .msix> -Checks msix
 scripts\sandbox\run-release-check.ps1 -Previous <old tag> -Package <path to DigitalWellbeingPC-<version>-full.nupkg> -Checks apply
 scripts\sandbox\run-release-check.ps1 -Previous <old tag> -Package <path to DigitalWellbeingPC-<version>-full.nupkg> -Checks owndata
+scripts\sandbox\run-release-check.ps1 -Previous <old tag> -ExpectedVersion <new version> -Checks inapp
 ```
 
 Limits of the harness: the Notification Center has no UI Automation tree, so the checks click its newest item and
@@ -60,6 +61,9 @@ The `owndata` check proves the other half: data that an old version recorded its
 Setup.exe, lets that Pulse run for about 4 minutes with input and two windows in turn, stops it, and reads the database with `FixtureSeeder --dump`
 (table row counts and screen time seconds per day). Then `Update.exe` applies the new package, and the same facts are read again.
 It takes about 10 minutes, because the old app writes to its database every 5 minutes. It is `FAIL` when the old version recorded nothing.
+
+The `inapp` check is the real in-app update, after the new release is public. It is the only check where the sandbox has network access. The old install shows its "Update Available" box after one click on
+"Check for updates" in Settings. The check answers Yes, waits for the new version, and proves that the data is kept. It needs `-Previous` only.
 
 The script writes `PASS` and `FAIL` lines to `RESULTS.txt` in its run folder, with logs and screenshots. Run one
 sandbox at a time.
@@ -108,6 +112,7 @@ Sandbox checks: only a check with a proven date below has run end to end. The ot
 | `msix` | 2026-11-25 |
 | `apply` | 2026-12-12 |
 | `owndata` | 2026-12-12 |
+| `inapp` | 2026-12-12 |
 
 | Component | What can break | Proof | Level |
 |---|---|---|---|
@@ -128,7 +133,7 @@ Sandbox checks: only a check with a proven date below has run end to end. The ot
 | Window, pages, navigation | A page is missing or empty | `ShellTests`; `smoke` | UI, S |
 | Relaunch after a crash | Hang or crash with an orphaned session | `FocusSessionServiceTests`, `SoakTests` | U, UI |
 | Setup.exe install and uninstall | Install fails, files left behind | `smoke` | S |
-| Update over an older version | Data or settings lost | `upgrade`, `apply`, `owndata` | S |
+| Update over an older version | Data or settings lost | `upgrade`, `apply`, `owndata`, `inapp` | S |
 | Store package (MSIX) | Package does not install, alert or alias fails | `msix` | S |
 | In-app update | Update not offered or not applied | Post-release check below | manual |
 | Tray icon and menu, start with Windows | Not covered by a script | Look at it before a release that touches them | manual |
@@ -158,5 +163,5 @@ A tag push builds and publishes the release at once. So run the sandbox checks b
 
 1. GitHub release: Setup.exe, the full and delta packages and `RELEASES` are attached.
 2. The website download page points to the new Setup.exe and shows the new version.
-3. In-app update: install the previous release, let it find the update, and confirm the new version runs and keeps its data.
+3. In-app update: run `inapp` with `-Previous <old tag> -ExpectedVersion <new version>` (the old release finds the new one, installs it, keeps its data).
 4. Store listing: the new version is live after certification, and the listing text and screenshots are right.
