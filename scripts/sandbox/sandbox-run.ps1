@@ -654,8 +654,11 @@ function Check-Dropdowns {
 # v2.5.0 also checks once by itself 5 s after a hand start and shows the same box: that one is answered No and noted,
 # so that the button is the path that is proved.
 function Find-Dialog([string]$title) {
-  return [Windows.Automation.AutomationElement]::RootElement.FindFirst([Windows.Automation.TreeScope]::Children,
-    (New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::NameProperty), $title))
+  # A WPF message box is an owned window: UI Automation lists it under the Pulse window, not under the desktop.
+  $c = New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::NameProperty), $title
+  $d = [Windows.Automation.AutomationElement]::RootElement.FindFirst([Windows.Automation.TreeScope]::Children, $c)
+  if (-not $d -and (Pulse-Hwnd) -ne [IntPtr]::Zero) { $d = (Ui-Win).FindFirst([Windows.Automation.TreeScope]::Descendants, $c) }
+  return $d
 }
 function Wait-Dialog([string]$title, [int]$seconds) {
   for ($i = 0; $i -lt $seconds; $i++) { $d = Find-Dialog $title; if ($d) { return $d }; Start-Sleep 1 }
