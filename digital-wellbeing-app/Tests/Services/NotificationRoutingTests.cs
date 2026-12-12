@@ -47,6 +47,7 @@ namespace digital_wellbeing_app.Tests.Services
 
         [Theory]
         [InlineData("plugins", "706C7567-696E-7300-0000-000000000000")]   // short name: its bytes
+        [InlineData("velopack.DigitalWellbeingPC", "485A220F-97AB-1855-341B-057FA731CB4C")]   // the Setup.exe install, as 2.5.0 registered it
         public void ClassId_IsMadeFromTheAppId(string aumid, string expected)
             => Assert.Equal(expected, ToastService.GuidFromName(aumid));
     }
