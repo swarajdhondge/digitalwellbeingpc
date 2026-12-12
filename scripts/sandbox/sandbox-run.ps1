@@ -10,8 +10,8 @@ Log "job: checks=$($job.Checks -join ',') screen=$($scr.Width)x$($scr.Height) os
 
 # One alert, shown at once with --test-notify, then clicked in the Notification Center. Pulse is on the Settings page
 # when the item is clicked, so a click that opens another page is a real change.
-function Test-AlertClick([string]$kind, [string]$expect, [scriptblock]$verify, [bool]$exitBeforeClick = $false) {
-  $name = "alert-$kind$(if ($exitBeforeClick) { '-exited' })"
+function Test-AlertClick([string]$kind, [string]$expect, [scriptblock]$verify, [bool]$exitBeforeClick = $false, [string]$prefix = '') {
+  $name = "${prefix}alert-$kind$(if ($exitBeforeClick) { '-exited' })"
   Fresh-State
   $w = Wait-Toast 45 { Start-Pulse $kind -NoWait }
   Shot "$name-toast"
@@ -58,6 +58,7 @@ function Check-Smoke {
   Test-AlertClick 'goal' 'Pulse in front on the Dashboard' { param($front, $title) $front -and $title.StartsWith('Good ') }
 
   Kill-Pulse
+  $regBefore = @(Get-ToastRegistration | Where-Object { $_ -notlike 'NotificationSettings *' })
   $u = Join-Path $appDir 'Update.exe'
   # Without --silent the uninstaller waits for a click on a confirmation dialog.
   $pr = Start-Process $u -ArgumentList 'uninstall', '--silent' -PassThru
@@ -65,6 +66,9 @@ function Check-Smoke {
   Start-Sleep 10
   $gone = -not (Test-Path (Join-Path $appDir 'current'))
   Write-Result $(if ($gone) { 'PASS' } else { 'FAIL' }) 'smoke-uninstall' "Update.exe uninstall --silent exit $($pr.ExitCode); install folder gone=$gone"
+  # The uninstall hook removes the notification registration (the entry in Windows Settings is Windows' own and may stay).
+  $regAfter = @(Get-ToastRegistration | Where-Object { $_ -notlike 'NotificationSettings *' })
+  Write-Result $(if ($regBefore.Count -ge 3 -and $regAfter.Count -eq 0) { 'PASS' } else { 'FAIL' }) 'smoke-uninstall-registration' "before: $($regBefore -join ' | '); after: $(if ($regAfter) { $regAfter -join ' | ' } else { 'nothing' })"
 }
 
 function Check-Alerts {
@@ -164,6 +168,25 @@ function Check-Msix {
     Click-NotificationCenter; Shot 'msix-after-click'; Close-NotificationCenter
     $front = Pulse-Front; $title = Pulse-Title
     Write-Result $(if ($front -and $title.StartsWith('Good ')) { 'PASS' } else { 'FAIL' }) 'msix-alert-click' "pulseInFront=$front title='$title'"
+
+    # The same, with the packaged Pulse closed: Windows starts it through the manifest's activator and Pulse opens the page.
+    Kill-Pulse
+    $w2 = Wait-Toast 60 {
+      $mgr = [IApplicationActivationManager](New-Object ApplicationActivationManager); $procId = [uint32]0
+      [void]$mgr.ActivateApplication("$($pk.PackageFamilyName)!$appId", '--test-notify goal', 0, [ref]$procId)
+    }
+    $null = Wait-Pulse-Window 30
+    if ($w2 -lt 0) { Write-Result 'FAIL' 'msix-alert-click-closed' 'no second alert within 60 s' }
+    else {
+      Place-Pulse; $null = Go-Page 'NavSettings'; Start-Sleep 12
+      Kill-Pulse
+      Click-NotificationCenter
+      for ($i = 0; $i -lt 40; $i++) { if (Get-Process DigitalWellbeing -ErrorAction SilentlyContinue) { break }; Start-Sleep 1 }
+      Start-Sleep 8
+      Shot 'msix-after-click-closed'; Close-NotificationCenter
+      $front = Pulse-Front; $title = Pulse-Title
+      Write-Result $(if ($front -and $title.StartsWith('Good ')) { 'PASS' } else { 'FAIL' }) 'msix-alert-click-closed' "packaged Pulse was closed; pulseInFront=$front title='$title'"
+    }
   }
   $alias = Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\pulse.exe'
   $o = (& pulse --version 2>&1 | ForEach-Object { "$_" }) -join ' '
@@ -180,6 +203,13 @@ function Check-Upgrade {
   $before = (Run-Cli @('apps', '--week')).Text
   $settingsBefore = Get-Content "$pdir\settings.json" -Raw
   $null = Start-Pulse; Place-Pulse
+  # The old build registers for notifications when it starts. It has no --test-notify, so make it show a real alert:
+  # the first close of the window sends the "Pulse is still running" alert. It stays in the Notification Center.
+  $regOld = @(Get-ToastRegistration)
+  $wOld = Wait-Toast 30 { [void][W]::SendMessage((Pulse-Hwnd), 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) }   # WM_CLOSE
+  Shot 'upgrade-old-alert'
+  Start-Sleep 12
+  Write-Result $(if ($wOld -ge 0 -and $regOld.Count -ge 3) { 'PASS' } else { 'FAIL' }) 'upgrade-old-alert' "old build showed its alert after ${wOld}s; registration before the update: $($regOld -join ' | ')"
   # Like a user: run the new Setup.exe over the old install while Pulse is running, then click Update.
   Start-Process "$inRoot\new\Setup.exe"
   $btn = $null; $sw = [Diagnostics.Stopwatch]::StartNew()
@@ -209,6 +239,24 @@ function Check-Upgrade {
   Write-Result $(if ($v2 -and $v2 -ne $v1) { 'PASS' } else { 'FAIL' }) 'upgrade-version' "$v1 -> $v2, Setup dialog Update button found=$($null -ne $btn), Pulse running=$up"
   $keptSettings = (Get-Content "$pdir\settings.json" -Raw) -match 'Light'
   Write-Result $(if ($keptSettings -and $sameApps) { 'PASS' } else { 'FAIL' }) 'upgrade-data' "settings kept=$keptSettings, every seeded row of 'pulse apps --week' unchanged=$sameApps"
+
+  # Notifications over the update. 1: the alert the old build left in the Notification Center, clicked while Pulse is
+  # closed, must still start Pulse and bring it forward. 2: the new build shows an alert and its click opens the page.
+  # 3: there is still one registration: the same app ID and class ID as before, and one entry in Windows Settings.
+  Kill-Pulse
+  Click-NotificationCenter
+  for ($i = 0; $i -lt 40; $i++) { if (Get-Process DigitalWellbeing -ErrorAction SilentlyContinue) { break }; Start-Sleep 1 }
+  Start-Sleep 8
+  Shot 'upgrade-old-alert-after-click'; Close-NotificationCenter
+  $front = Pulse-Front
+  Write-Result $(if ($front) { 'PASS' } else { 'FAIL' }) 'upgrade-old-alert-click' "alert of the old build clicked after the update, Pulse was closed; pulseInFront=$front"
+  Test-AlertClick 'goal' 'Dashboard' { param($f, $t) $f -and $t.StartsWith('Good ') } $false 'upgrade-'
+  $regNew = @(Get-ToastRegistration)
+  $oldOnly = @($regOld | Where-Object { $_ -notlike 'NotificationSettings *' }); $newOnly = @($regNew | Where-Object { $_ -notlike 'NotificationSettings *' })
+  $same = (-not (Compare-Object $oldOnly $newOnly))
+  $ids = @($regNew | Where-Object { $_ -like 'AppUserModelId *' }).Count; $classes = @($regNew | Where-Object { $_ -like 'CLSID *' }).Count
+  $entries = @($regNew | Where-Object { $_ -like 'NotificationSettings *' }).Count
+  Write-Result $(if ($ids -eq 1 -and $classes -eq 1 -and $entries -eq 1 -and $same) { 'PASS' } else { 'FAIL' }) 'upgrade-one-registration' "app IDs=$ids, classes=$classes, Windows Settings entries=$entries, registration identical to the old build's=$same; now: $($regNew -join ' | ')"
 }
 
 # Starts Pulse like Windows does at sign-in (--startup) and points it at a test feed folder (see TESTING.md, test-only switches).

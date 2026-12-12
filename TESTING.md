@@ -43,7 +43,7 @@ scripts\sandbox\run-release-check.ps1 -Setup <path to Setup.exe> -Msix <path to 
 ```
 
 Limits of the harness: the Notification Center has no UI Automation tree, so the checks click its newest item and
-its bell by fixed positions (relative to the screen size, which the sandbox sets). The alert checks need a build that has `--test-notify` (v2.5.0 does not, so use a build from this branch or later). A failed `alerts` line with a
+its bell by fixed positions (relative to the screen size, which the sandbox sets). The alert checks need a build that has `--test-notify` (v2.5.0 does not, so use a build from this branch or later). The `upgrade` check does not need it for the old build: it closes the window of v2.5.0 to the tray, which shows the "Pulse is still running" alert. A failed `alerts` line with a
 good screenshot of the toast can mean the position moved on a new Windows build. Look at `*-after-click.png` first.
 `tracking` takes about 17 minutes, because it waits out the 5-minute idle threshold. The `msix` check signs a copy of
 the package with a throwaway certificate inside the sandbox, so it needs `signtool.exe` from the Windows SDK on the
@@ -106,6 +106,7 @@ Sandbox checks: only a check with a proven date below has run end to end. The ot
 | Reports and categories | Totals that disagree | `ReportServiceTests`, `CategoryRuleServiceTests`, `LiveUsageProviderTests` | U |
 | Goals, limits, breaks, wind-down, focus rules | Alert at the wrong time | `GoalServiceTests`, `AppLimitServiceTests`, `BreakReminderServiceTests`, `WindDownServiceTests`, `FocusSessionServiceTests` | U |
 | Alert click routing | A click opens the wrong place | `NotificationRoutingTests`; `alerts` | U, S |
+| Notification registration | A second Pulse entry in Windows notification settings after an update, registration left behind after uninstall, a click on a closed Pulse does nothing | `NotificationRoutingTests` (old argument format, class ID); `upgrade`, `smoke` (uninstall), `alerts` and `msix` (click on a closed Pulse) | U, S |
 | Toast or tray balloon shows | No alert reaches the user | `smoke`, `alerts` (Setup.exe); `msix` (Store package) | S |
 | Test switch | Alert name or guard parsed wrongly | `TestNotifyRequestTests` | U |
 | `pulse` command-line tool | Wrong output, changed data | `CliTests`; `smoke` runs the installed tool | U, S |

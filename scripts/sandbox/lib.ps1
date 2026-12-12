@@ -260,6 +260,27 @@ function Go-Page([string]$navId, [string]$expect = '') {
   return $false
 }
 
+# ---------------------------------------------------------------- notification registration
+# What Pulse writes so Windows can show its alerts and deliver a click to a closed Pulse: the app ID key, the COM class
+# key and the icon folder. Both builds of Setup.exe (the old library and the new code) write the same names.
+function Get-ToastRegistration {
+  $found = @(); $ids = @()
+  foreach ($k in Get-ChildItem 'HKCU:\Software\Classes\AppUserModelId' -ErrorAction SilentlyContinue) {
+    $p = Get-ItemProperty $k.PSPath
+    if ($p.CustomActivator -and $p.DisplayName -eq 'Pulse') { $found += "AppUserModelId $($k.PSChildName) name=$($p.DisplayName) icon=$($p.IconUri) activator=$($p.CustomActivator)"; $ids += $k.PSChildName }
+  }
+  foreach ($k in Get-ChildItem 'HKCU:\Software\Classes\CLSID' -ErrorAction SilentlyContinue) {
+    $ls = Join-Path $k.PSPath 'LocalServer32'
+    if (Test-Path $ls) { $v = (Get-Item $ls).GetValue(''); if ($v -match 'DigitalWellbeing.*-ToastActivated') { $found += "CLSID $($k.PSChildName) server=$v" } }
+  }
+  foreach ($d in Get-ChildItem (Join-Path $env:LOCALAPPDATA 'ToastNotificationManagerCompat\Apps') -ErrorAction SilentlyContinue) { $found += "IconFolder $($d.Name)" }
+  # The entries in Windows Settings > Notifications: one per app ID that has shown a toast.
+  foreach ($k in Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Notifications\Settings' -ErrorAction SilentlyContinue) {
+    if ($ids -contains $k.PSChildName -or $k.PSChildName -match 'DigitalWellbeing|Pulse') { $found += "NotificationSettings $($k.PSChildName)" }
+  }
+  return $found
+}
+
 # ---------------------------------------------------------------- standard step: logs
 function Collect-Logs {
   Kill-Pulse
