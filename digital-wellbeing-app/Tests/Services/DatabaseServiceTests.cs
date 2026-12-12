@@ -46,6 +46,21 @@ namespace digital_wellbeing_app.Tests.Services
         }
 
         [Fact]
+        public void DataFileVersion_NewFileGetsCurrent_HigherNumberIsKept()
+        {
+            var conn = DatabaseService.GetConnection();
+            Assert.Equal(DatabaseService.DataFileVersion, conn.ExecuteScalar<int>("PRAGMA user_version"));
+
+            conn.Execute("PRAGMA user_version = 5");
+            conn.Insert(new ScreenTimePeriod { SessionDate = "2026-01-01", SessionStartTime = "01:00 PM", LastRecordedTime = "01:30 PM", AccumulatedActiveSeconds = 42 });
+            DatabaseService.CloseConnection();
+
+            conn = DatabaseService.GetConnection();
+            Assert.Equal(5, conn.ExecuteScalar<int>("PRAGMA user_version"));
+            Assert.Equal(42, conn.Table<ScreenTimePeriod>().Single(x => x.SessionDate == "2026-01-01").AccumulatedActiveSeconds);
+        }
+
+        [Fact]
         public void GetDatabaseFileSize_ReturnsPositiveValue()
         {
             // Ensure DB exists by getting connection
