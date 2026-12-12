@@ -33,6 +33,11 @@ namespace digital_wellbeing_app
                     })
                     .Run();
 
+            // Migrate the data folder of versions before 2.1.0 ("Digital Wellbeing") to "Pulse". It must run before
+            // `new App()`: the field initializers of App already open settings and the database, which create the
+            // new folder and would make the move skip. Hook starts have exited above.
+            Services.DataMigrationService.RunMigrations();
+
             var app = new App();
             app.InitializeComponent();
             app.Run();
@@ -119,14 +124,14 @@ namespace digital_wellbeing_app
             AppDomain.CurrentDomain.UnhandledException += OnUnhandledException;
             System.Threading.Tasks.TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
 
-            // Migrate legacy "Digital Wellbeing" data/registry to the "Pulse" identity.
-            // Must run before any service touches the data folder (e.g. LogService below).
-            Services.DataMigrationService.RunMigrations();
+            // The legacy data folder was already moved in Main (before App was constructed).
             Services.StartupService.EnsureStartupArguments();
 
             // Initialize logging
             Services.LogService.Initialize();
             Services.LogService.Info("App starting up");
+            if (Services.DataMigrationService.FolderMoveResult is { } moveResult)
+                Services.LogService.Warning(moveResult);
 
             // UI language: must be set before any window or page is created.
             Helpers.Loc.Apply(new Services.SettingsService().LoadLanguage());

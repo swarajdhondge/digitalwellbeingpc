@@ -14,6 +14,7 @@ You can update to 2.6.0 from any earlier version. This was tested from 1.1.0, 2.
 ### Fixes
 - **Pulse now looks for updates when it starts with Windows, and every 24 hours while it runs.** Before, the check was skipped when Pulse started with Windows, ran once per launch, and asked in a pop-up window. It now checks 60 seconds after start, then every 24 hours, and only uses a Windows notification.
 - **"Download and ask me" never installs without your click.** A downloaded update waits for "Restart now", also after you quit Pulse and start it again.
+- **Updating from Pulse 2.0.0 or older keeps your history.** Those versions keep their data in another folder. Since 2.1.0 an update left it there, so Pulse opened with an empty history. Pulse now moves the old folder first. If you updated from 2.0.0 or older in the past, your earlier history is still on your PC in `%LocalAppData%\Digital Wellbeing`; this release does not import it.
 - **Every dropdown looks the same.** All dropdowns in Pulse now share one style, in the light and the dark theme.
 
 ### Other
