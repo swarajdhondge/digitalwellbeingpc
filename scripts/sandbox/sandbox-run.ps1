@@ -55,6 +55,13 @@ function Check-Smoke {
   Set-Content "$script:dir\cli-smoke.txt" @("--version => $($ver.Code)", $ver.Text, "status => $($st.Code)", $st.Text, "today => $($td.Code)", $td.Text)
   Write-Result $(if ($okC) { 'PASS' } else { 'FAIL' }) 'smoke-cli' "--version=$($ver.Code) status=$($st.Code) today=$($td.Code) text='$($ver.Text)'"
 
+  # Pulse started like a user starts it (the Start menu shortcut): the first close of the window sends a real alert,
+  # which must be a Windows toast and not the tray balloon.
+  $wc = Wait-Toast 30 { [void][W]::SendMessage((Pulse-Hwnd), 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) }   # WM_CLOSE
+  Start-Sleep 3; Shot 'smoke-close-alert'
+  $balloons = @(Pulse-Log | Select-String 'Toast not available').Count
+  Write-Result $(if ($wc -ge 0 -and $balloons -eq 0) { 'PASS' } else { 'FAIL' }) 'smoke-close-alert' "Pulse started from the shortcut; alert after closing the window seen after ${wc}s, tray balloon fallback lines in the log=$balloons"
+
   Test-AlertClick 'goal' 'Pulse in front on the Dashboard' { param($front, $title) $front -and $title.StartsWith('Good ') }
 
   Kill-Pulse
