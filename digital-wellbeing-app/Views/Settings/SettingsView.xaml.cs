@@ -36,7 +36,7 @@ namespace digital_wellbeing_app.Views.Settings
                 if (!string.IsNullOrEmpty(location))
                 {
                     var fvi = System.Diagnostics.FileVersionInfo.GetVersionInfo(location);
-                    AboutVersionText.Text = Loc.Format("Settings_VersionFormat", fvi.ProductVersion ?? "2.5.0");
+                    AboutVersionText.Text = Loc.Format("Settings_VersionFormat", fvi.ProductVersion ?? "2.6.0");
                 }
             }
             catch { /* Keep default text from XAML */ }
@@ -81,6 +81,10 @@ namespace digital_wellbeing_app.Views.Settings
             LoadHearingSettings();
 
             LoadLanguageSettings();
+
+            // Update choice; refreshed each time the page is shown, since a download can finish meanwhile
+            LoadUpdateSettings();
+            IsVisibleChanged += (_, e) => { if ((bool)e.NewValue) LoadUpdateSettings(); };
 
             // Note: Hearing Protection threshold is disabled (Coming Soon)
             // Default is 75 dB, set in SettingsService.LoadHarmfulThreshold()
@@ -975,6 +979,45 @@ namespace digital_wellbeing_app.Views.Settings
         #endregion
 
         #region About
+
+        private bool _isLoadingUpdateMode;
+
+        /// <summary>Shows the update choice (or the Store note) and, if a download waits, "Restart now".</summary>
+        private void LoadUpdateSettings()
+        {
+            if (PackagedAppInfo.IsPackaged)
+            {
+                UpdateModeRow.Visibility = Visibility.Collapsed;
+                UpdateStoreManagedText.Visibility = Visibility.Visible;
+                return;
+            }
+
+            _isLoadingUpdateMode = true;
+            try
+            {
+                var current = _settingsService.LoadUpdateMode().ToString();
+                foreach (ComboBoxItem item in UpdateModeCombo.Items)
+                    if (item.Tag as string == current)
+                        UpdateModeCombo.SelectedItem = item;
+            }
+            finally { _isLoadingUpdateMode = false; }
+
+            var pending = new UpdateService().PendingVersion;
+            UpdateReadyRow.Visibility = pending == null ? Visibility.Collapsed : Visibility.Visible;
+            if (pending != null)
+                UpdateReadyText.Text = Loc.Format("Settings_UpdateReady", pending);
+        }
+
+        private void UpdateModeCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_isLoadingUpdateMode) return;
+            if (UpdateModeCombo.SelectedItem is ComboBoxItem item
+                && System.Enum.TryParse<UpdateMode>(item.Tag as string, out var mode))
+                _settingsService.SaveUpdateMode(mode);
+        }
+
+        private void RestartNow_Click(object sender, RoutedEventArgs e)
+            => (System.Windows.Application.Current.MainWindow as MainWindow.MainWindow)?.RestartToUpdate();
 
         private async void CheckForUpdates_Click(object sender, RoutedEventArgs e)
         {

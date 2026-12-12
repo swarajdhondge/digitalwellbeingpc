@@ -230,6 +230,10 @@ Quedan {1} de concentración. Haz clic para responder.</value></data>
   <data name="Notify_DistractingAppTitle" xml:space="preserve"><value>⚠️ App que distrae detectada</value></data>
   <data name="Notify_HearingAlertBody" xml:space="preserve"><value>Llevas un rato escuchando por encima de tu umbral. Considera bajar el volumen.</value></data>
   <data name="Notify_HearingAlertTitle" xml:space="preserve"><value>Alerta de audición</value></data>
+  <data name="Notify_UpdateInstalledBody" xml:space="preserve"><value>Se instaló Pulse {0}.</value></data>
+  <data name="Notify_UpdateInstalledTitle" xml:space="preserve"><value>Pulse actualizado</value></data>
+  <data name="Notify_UpdateReadyBody" xml:space="preserve"><value>Pulse {0} está listo. Reinicia para actualizar.</value></data>
+  <data name="Notify_UpdateReadyTitle" xml:space="preserve"><value>Actualización lista</value></data>
   <data name="Screen_ActiveScreenTime" xml:space="preserve"><value>TIEMPO DE PANTALLA ACTIVO</value></data>
   <data name="Screen_BreaksTaken" xml:space="preserve"><value>Descansos tomados</value></data>
   <data name="Screen_DailyAverage" xml:space="preserve"><value>Promedio diario</value></data>
@@ -382,6 +386,13 @@ No se puede deshacer.</value></data>
   <data name="Settings_UpdateServiceUnreachable" xml:space="preserve"><value>No se pudo conectar con el servicio de actualizaciones. Comprueba tu conexión e inténtalo de nuevo.</value></data>
   <data name="Settings_UpdatesUnavailable" xml:space="preserve"><value>Las actualizaciones no están disponibles para esta compilación.</value></data>
   <data name="Settings_UpdatesViaStore" xml:space="preserve"><value>Las actualizaciones las gestiona Microsoft Store. Abriendo la página de la Store...</value></data>
+  <data name="Settings_RestartNow" xml:space="preserve"><value>Reiniciar ahora</value></data>
+  <data name="Settings_UpdateModeAsk" xml:space="preserve"><value>Descargar y preguntarme</value></data>
+  <data name="Settings_UpdateModeAutomatic" xml:space="preserve"><value>Instalar automáticamente</value></data>
+  <data name="Settings_UpdateModeManual" xml:space="preserve"><value>Solo cuando yo busque</value></data>
+  <data name="Settings_UpdateReady" xml:space="preserve"><value>Pulse {0} está listo para instalarse.</value></data>
+  <data name="Settings_Updates" xml:space="preserve"><value>Actualizaciones</value></data>
+  <data name="Settings_UpdatesDescription" xml:space="preserve"><value>Cómo recibe Pulse las versiones nuevas.</value></data>
   <data name="Settings_VersionFormat" xml:space="preserve"><value>Versión {0}</value></data>
   <data name="Settings_ViewPrivacyInformation" xml:space="preserve"><value>Ver información de privacidad</value></data>
   <data name="Settings_VisualStyle" xml:space="preserve"><value>Estilo visual</value></data>

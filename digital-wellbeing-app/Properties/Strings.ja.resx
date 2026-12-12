@@ -230,6 +230,10 @@
   <data name="Notify_DistractingAppTitle" xml:space="preserve"><value>⚠️ 気が散るアプリを検出</value></data>
   <data name="Notify_HearingAlertBody" xml:space="preserve"><value>しばらくの間、しきい値を超える音量で聞いています。音量を下げることを検討してください。</value></data>
   <data name="Notify_HearingAlertTitle" xml:space="preserve"><value>聴覚のアラート</value></data>
+  <data name="Notify_UpdateInstalledBody" xml:space="preserve"><value>Pulse {0} をインストールしました。</value></data>
+  <data name="Notify_UpdateInstalledTitle" xml:space="preserve"><value>Pulse を更新しました</value></data>
+  <data name="Notify_UpdateReadyBody" xml:space="preserve"><value>Pulse {0} の準備ができました。再起動して更新してください。</value></data>
+  <data name="Notify_UpdateReadyTitle" xml:space="preserve"><value>更新の準備完了</value></data>
   <data name="Screen_ActiveScreenTime" xml:space="preserve"><value>アクティブなスクリーンタイム</value></data>
   <data name="Screen_BreaksTaken" xml:space="preserve"><value>休憩の回数</value></data>
   <data name="Screen_DailyAverage" xml:space="preserve"><value>1 日の平均</value></data>
@@ -382,6 +386,13 @@
   <data name="Settings_UpdateServiceUnreachable" xml:space="preserve"><value>更新サービスに接続できませんでした。接続を確認して、もう一度お試しください。</value></data>
   <data name="Settings_UpdatesUnavailable" xml:space="preserve"><value>このビルドでは更新を利用できません。</value></data>
   <data name="Settings_UpdatesViaStore" xml:space="preserve"><value>更新は Microsoft Store で管理されています。Store のページを開いています...</value></data>
+  <data name="Settings_RestartNow" xml:space="preserve"><value>今すぐ再起動</value></data>
+  <data name="Settings_UpdateModeAsk" xml:space="preserve"><value>ダウンロードして確認する</value></data>
+  <data name="Settings_UpdateModeAutomatic" xml:space="preserve"><value>自動でインストール</value></data>
+  <data name="Settings_UpdateModeManual" xml:space="preserve"><value>自分で確認したときだけ</value></data>
+  <data name="Settings_UpdateReady" xml:space="preserve"><value>Pulse {0} をインストールできます。</value></data>
+  <data name="Settings_Updates" xml:space="preserve"><value>アップデート</value></data>
+  <data name="Settings_UpdatesDescription" xml:space="preserve"><value>Pulse が新しいバージョンを入手する方法です。</value></data>
   <data name="Settings_VersionFormat" xml:space="preserve"><value>バージョン {0}</value></data>
   <data name="Settings_ViewPrivacyInformation" xml:space="preserve"><value>プライバシー情報を表示</value></data>
   <data name="Settings_VisualStyle" xml:space="preserve"><value>表示スタイル</value></data>

@@ -18,7 +18,7 @@ namespace digital_wellbeing_app.Services
         {
             NotificationRouting.Goal, NotificationRouting.Limit, NotificationRouting.Break,
             NotificationRouting.WindDown, NotificationRouting.Focus, NotificationRouting.Hearing,
-            NotificationRouting.Hint,
+            NotificationRouting.Hint, NotificationRouting.Update,
         };
 
         /// <summary>The alert to show (a <see cref="NotificationRouting"/> action), or null for no request.</summary>

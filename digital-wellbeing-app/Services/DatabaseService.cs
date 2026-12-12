@@ -15,6 +15,9 @@ namespace digital_wellbeing_app.Services
         private static SQLiteConnection? _database;
         private static readonly object _dbLock = new();
 
+        /// <summary>The data file version number this build knows. Stored in the file as SQLite's user_version.</summary>
+        public const int DataFileVersion = 1;
+
         // folder & filename constants
         private const string AppFolderName = "Pulse";
         private const string DbFileName = "digital_wellbeing.db";
@@ -137,6 +140,7 @@ namespace digital_wellbeing_app.Services
                             _database = new SQLiteConnection(DbPath,
                                 SQLiteOpenFlags.ReadWrite | SQLiteOpenFlags.Create | SQLiteOpenFlags.FullMutex);
                             InitializeTables();
+                            CheckDataFileVersion(_database);
                         }
                     }
                 }
@@ -162,6 +166,19 @@ namespace digital_wellbeing_app.Services
                     _database = null;
                 }
             }
+        }
+
+        /// <summary>
+        /// A file with no data file version number (0) gets the current one. A higher number was written by
+        /// a newer build: it is logged and left as it is.
+        /// </summary>
+        private static void CheckDataFileVersion(SQLiteConnection conn)
+        {
+            var stored = conn.ExecuteScalar<int>("PRAGMA user_version");
+            if (stored == 0)
+                conn.Execute($"PRAGMA user_version = {DataFileVersion}");
+            else if (stored > DataFileVersion)
+                LogService.Warning($"Data file version number {stored} is higher than the {DataFileVersion} this build knows; data left unchanged");
         }
 
         private static void InitializeTables()

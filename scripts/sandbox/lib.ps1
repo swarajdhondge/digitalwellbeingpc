@@ -22,6 +22,7 @@ public class W {
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
   [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h, int x, int y, int w, int hh, bool r);
   [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
   [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
   public delegate bool EnumProc(IntPtr h, IntPtr l);
@@ -29,6 +30,12 @@ public class W {
   [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
   [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetClassName(IntPtr h, System.Text.StringBuilder s, int n);
   [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowText(IntPtr h, System.Text.StringBuilder s, int n);
+  // Send a message to every top-level window of a process, like Windows does when the session ends.
+  public static int SendAll(uint pid, uint m, IntPtr w, IntPtr l) {
+    int n = 0;
+    EnumWindows((h, x) => { uint p; GetWindowThreadProcessId(h, out p); if (p == pid) { SendMessage(h, m, w, l); n++; } return true; }, IntPtr.Zero);
+    return n;
+  }
   // The window of a process that is hidden in the tray has no MainWindowHandle; find it by class and title.
   public static IntPtr FindMain(uint pid) {
     IntPtr found = IntPtr.Zero;

@@ -6,11 +6,16 @@
 
   Checks (comma separated, default smoke):
     smoke     install, start, every page, the CLI, one alert click, uninstall
-    alerts    all seven alerts through --test-notify, each clicked in the Notification Center
+    alerts    all eight alerts through --test-notify, each clicked in the Notification Center
     tracking  screen time counts input, and a clock jump of one day does no harm
     ui        the FlaUI shell tests against the installed app
     msix      the Store package (needs -Msix)
     upgrade   old Setup.exe -> new Setup.exe over it, data kept (needs -Previous)
+    dropdowns the shared dropdown style, closed and open, in the dark and the light theme
+    pending   Download and ask me: a downloaded update waits for the click after a quit and a new start (needs -Feed)
+    shutdown  a downloaded update is installed after Pulse is killed or told that Windows ends the session (needs -Feed)
+    update    Pulse updates itself from a local test feed: -Setup is the old version, -Feed a folder with the newer
+              release (mode Download and ask me), -Feed2 a folder with an even newer one (mode Install automatically)
 
   Example:
     .\run-release-check.ps1 -Setup C:\builds\Setup.exe -Previous v2.5.0 -Checks smoke,alerts
@@ -24,6 +29,8 @@ param(
     [string]$Previous,                              # release tag of the version before it (for "upgrade"), for example v2.5.0
     [string]$Checks = 'smoke',
     [string]$Msix,                                  # the .msix to check (for "msix")
+    [string]$Feed,                                  # folder with a Velopack release feed (for "update")
+    [string]$Feed2,                                 # folder with a feed that has one more version (for "update")
     [string]$ExpectedVersion,                       # the installed product version must start with this
     [string]$Repo,                                  # owner/name on GitHub, to download -Previous (default: from git remote origin)
     [string]$WorkDir = (Join-Path $env:TEMP 'pulse-release-check'),
@@ -35,11 +42,12 @@ param(
 $ErrorActionPreference = 'Stop'
 $sandboxDir = $PSScriptRoot
 $repoRoot = Split-Path (Split-Path $sandboxDir)
-$known = 'smoke', 'alerts', 'tracking', 'ui', 'msix', 'upgrade'
+$known = 'smoke', 'alerts', 'tracking', 'ui', 'msix', 'upgrade', 'update', 'shutdown', 'pending', 'dropdowns'
 $list = @($Checks -split '[,\s]+' | Where-Object { $_ })
 foreach ($c in $list) { if ($c -notin $known) { throw "Unknown check '$c'. Known: $($known -join ', ')" } }
 if ('upgrade' -in $list -and -not $Previous) { throw 'The upgrade check needs -Previous <release tag>.' }
 if ('msix' -in $list -and (-not $Msix -or -not (Test-Path $Msix))) { throw 'The msix check needs -Msix <path to the .msix>.' }
+if (('update' -in $list -or 'shutdown' -in $list -or 'pending' -in $list) -and (-not $Feed -or -not (Test-Path $Feed))) { throw 'The update check needs -Feed <folder>.' }
 $needSetup = @($list | Where-Object { $_ -ne 'msix' }).Count -gt 0
 if ($needSetup -and (-not $Setup -or -not (Test-Path $Setup))) { throw "Setup file not found: $Setup" }
 if (Get-Process vmmemWindowsSandbox -ErrorAction SilentlyContinue) { throw 'A Windows Sandbox is already running. Wait for it to end.' }
@@ -88,12 +96,17 @@ if ('upgrade' -in $list) {
     if ($LASTEXITCODE -ne 0) { throw 'Fixture seeder publish failed.' }
 }
 
+$feedFolders = ''
+foreach ($f in @(@('feed', $Feed), @('feed2', $Feed2))) {
+    if ($f[1]) { $feedFolders += "`n    <MappedFolder><HostFolder>$((Resolve-Path $f[1]).Path)</HostFolder><SandboxFolder>C:\Users\WDAGUtilityAccount\Desktop\$($f[0])</SandboxFolder><ReadOnly>true</ReadOnly></MappedFolder>" }
+}
+
 [ordered]@{ Checks = $list; ExpectedVersion = $ExpectedVersion; MsixName = $msixName; MsixPublisher = $msixPublisher } | ConvertTo-Json | Set-Content (Join-Path $in 'job.json') -Encoding UTF8
 
 $wsb = Join-Path $run 'pulse-release-check.wsb'
 (Get-Content (Join-Path $sandboxDir 'pulse-sandbox.wsb.template') -Raw).
     Replace('{{MEMORY_MB}}', "$MemoryMB").Replace('{{SCRIPTS}}', $sandboxDir).Replace('{{IN}}', $in).Replace('{{OUT}}', $out).
-    Replace('{{DOTNET_FOLDER}}', $dotnetFolder + $sdkFolder) | Set-Content $wsb -Encoding UTF8
+    Replace('{{DOTNET_FOLDER}}', $dotnetFolder + $sdkFolder + $feedFolders) | Set-Content $wsb -Encoding UTF8
 $launchCmd = Join-Path $run 'launch.cmd'
 "@echo off`r`ncall `"$(Join-Path $sandboxDir 'launch.cmd')`" `"$wsb`"`r`n" | Set-Content $launchCmd -Encoding ASCII
 

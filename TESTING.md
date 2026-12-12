@@ -58,12 +58,27 @@ Waiting for a real alert takes minutes. A test run can show one at once:
 
 ```powershell
 $env:PULSE_TEST_MODE = '1'
-DigitalWellbeing.exe --test-notify goal     # goal, limit, break, winddown, focus, hearing or hint
+DigitalWellbeing.exe --test-notify goal     # goal, limit, break, winddown, focus, hearing, hint or update
 ```
 
 Each alert has one method in `MainWindow.xaml.cs`. The real call site and the test switch both call it, so the
 alert text and the launch argument are the same and a click on it behaves the same. The switch does nothing unless `PULSE_TEST_MODE=1` is set. Only the test scripts set it. Pulse
 and its installers never do, so a normal launch cannot use it.
+
+### Test-only update feed
+
+To test a real update without a GitHub release, point Pulse at a local Velopack feed (a folder made by `vpk pack`, or a web address):
+
+```powershell
+$env:PULSE_TEST_MODE = '1'
+$env:PULSE_TEST_UPDATE_FEED = 'C:\feed'
+DigitalWellbeing.exe --startup
+```
+
+`UpdateService.CreateSource` uses the feed only when both variables are set. Otherwise it uses GitHub, and the
+`UpdateServiceTests` prove that. Pulse and its installers never set them. The sandbox check
+`run-release-check.ps1 -Checks update -Setup <old Setup.exe> -Feed <folder> -Feed2 <folder with one more version>`
+runs both update modes this way.
 
 ## What each part needs
 

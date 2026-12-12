@@ -9,6 +9,7 @@ namespace digital_wellbeing_app.Tests.Services
         [InlineData(NotificationRouting.Goal, NotificationTarget.Dashboard)]
         [InlineData(NotificationRouting.Limit, NotificationTarget.Limits)]
         [InlineData(NotificationRouting.WindDown, NotificationTarget.Settings)]
+        [InlineData(NotificationRouting.Update, NotificationTarget.Settings)]
         [InlineData(NotificationRouting.Hearing, NotificationTarget.Sound)]
         [InlineData(NotificationRouting.Hint, NotificationTarget.ShowOnly)]
         [InlineData("something-else", NotificationTarget.ShowOnly)]

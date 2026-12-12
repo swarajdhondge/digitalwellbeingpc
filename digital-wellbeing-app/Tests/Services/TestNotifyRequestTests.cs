@@ -13,6 +13,7 @@ namespace digital_wellbeing_app.Tests.Services
         [InlineData("focus")]
         [InlineData("hearing")]
         [InlineData("hint")]
+        [InlineData("update")]
         public void EveryAlert_IsAcceptedInTestMode(string alert)
             => Assert.Equal(alert, TestNotifyRequest.Parse(new[] { "--test-notify", alert }, "1"));
 

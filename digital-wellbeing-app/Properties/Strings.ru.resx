@@ -230,6 +230,10 @@
   <data name="Notify_DistractingAppTitle" xml:space="preserve"><value>⚠️ Обнаружено отвлекающее приложение</value></data>
   <data name="Notify_HearingAlertBody" xml:space="preserve"><value>Вы уже некоторое время слушаете громче установленного порога. Попробуйте уменьшить громкость.</value></data>
   <data name="Notify_HearingAlertTitle" xml:space="preserve"><value>Предупреждение о слухе</value></data>
+  <data name="Notify_UpdateInstalledBody" xml:space="preserve"><value>Pulse {0} установлен.</value></data>
+  <data name="Notify_UpdateInstalledTitle" xml:space="preserve"><value>Pulse обновлён</value></data>
+  <data name="Notify_UpdateReadyBody" xml:space="preserve"><value>Pulse {0} готов. Перезапустите, чтобы обновить.</value></data>
+  <data name="Notify_UpdateReadyTitle" xml:space="preserve"><value>Обновление готово</value></data>
   <data name="Screen_ActiveScreenTime" xml:space="preserve"><value>АКТИВНОЕ ЭКРАННОЕ ВРЕМЯ</value></data>
   <data name="Screen_BreaksTaken" xml:space="preserve"><value>Перерывы</value></data>
   <data name="Screen_DailyAverage" xml:space="preserve"><value>В среднем за день</value></data>
@@ -382,6 +386,13 @@
   <data name="Settings_UpdateServiceUnreachable" xml:space="preserve"><value>Не удалось подключиться к службе обновлений. Проверьте подключение и повторите попытку.</value></data>
   <data name="Settings_UpdatesUnavailable" xml:space="preserve"><value>Для этой сборки обновления недоступны.</value></data>
   <data name="Settings_UpdatesViaStore" xml:space="preserve"><value>Обновлениями управляет Microsoft Store. Открываем страницу в Store...</value></data>
+  <data name="Settings_RestartNow" xml:space="preserve"><value>Перезапустить сейчас</value></data>
+  <data name="Settings_UpdateModeAsk" xml:space="preserve"><value>Скачать и спросить меня</value></data>
+  <data name="Settings_UpdateModeAutomatic" xml:space="preserve"><value>Устанавливать автоматически</value></data>
+  <data name="Settings_UpdateModeManual" xml:space="preserve"><value>Только когда я проверяю</value></data>
+  <data name="Settings_UpdateReady" xml:space="preserve"><value>Pulse {0} готов к установке.</value></data>
+  <data name="Settings_Updates" xml:space="preserve"><value>Обновления</value></data>
+  <data name="Settings_UpdatesDescription" xml:space="preserve"><value>Как Pulse получает новые версии.</value></data>
   <data name="Settings_VersionFormat" xml:space="preserve"><value>Версия {0}</value></data>
   <data name="Settings_ViewPrivacyInformation" xml:space="preserve"><value>Сведения о конфиденциальности</value></data>
   <data name="Settings_VisualStyle" xml:space="preserve"><value>Визуальный стиль</value></data>
