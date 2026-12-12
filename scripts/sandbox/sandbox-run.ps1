@@ -330,6 +330,17 @@ function Switch-Windows([int]$seconds, $npHwnd) {
     $i++
   }
 }
+# What the two data folders hold (name, size, creation and write time), for the record next to the results.
+function List-Folders([string]$title) {
+  $o = @("== $title ($(Get-Date -Format 'HH:mm:ss'))")
+  foreach ($n in 'Digital Wellbeing', 'Pulse') {
+    $f = Join-Path $localData $n
+    if (-not (Test-Path $f)) { $o += "$n : missing"; continue }
+    $o += "$n : exists, created $((Get-Item $f).CreationTime.ToString('HH:mm:ss'))"
+    $o += @(Get-ChildItem $f -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object { "  $($_.FullName.Substring($f.Length)) $($_.Length) bytes, created $($_.CreationTime.ToString('HH:mm:ss')), written $($_.LastWriteTime.ToString('HH:mm:ss'))" })
+  }
+  Add-Content "$script:dir\owndata-folders.txt" $o
+}
 function Check-OwnData {
   $v1 = Install-Pulse "$inRoot\prev\Setup.exe"
   if (-not $v1) { Write-Result 'FAIL' 'owndata-version' 'the old Setup.exe did not install Pulse'; return }
@@ -366,7 +377,9 @@ function Check-OwnData {
   $appRows = @($b.Tables.Keys | Where-Object { $_ -like 'AppUsage*' } | ForEach-Object { $b.Tables[$_] } | Measure-Object -Sum).Sum
   $okRec = (($secB -ge 120 -or $screenRows -ge 1) -and $appRows -ge 1)
   Write-Result $(if ($okRec) { 'PASS' } else { 'FAIL' }) 'owndata-recorded' "old version $v1 recorded in folder '$oldName': screen time today $secB s, screen time rows $screenRows, app usage rows $appRows, db $($b.Size) bytes, first-run buttons clicked: $($clicked -join ', '); owndata-before.txt"
+  List-Folders 'before the update'
   $ap = Apply-NewPackage
+  List-Folders 'after the update'
   $okV = ($ap.Code -eq 0 -and $ap.V2 -and $ap.V2 -ne $v1 -and $ap.V2 -like "$($ap.Want)*" -and $ap.Up)
   Write-Result $(if ($okV) { 'PASS' } else { 'FAIL' }) 'owndata-version' "$v1 -> $($ap.V2) (expected $($ap.Want)), Update.exe exit $($ap.Code), Pulse running with a window=$($ap.Up); log velopack-apply.log"
   Start-Sleep 30
