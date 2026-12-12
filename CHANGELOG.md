@@ -6,6 +6,8 @@ You choose how Pulse updates itself.
 
 **If you installed Pulse with `Setup.exe`:** open **Settings** and click **Check for updates** once. Pulse 2.5.0 and older skip the update check when Pulse starts with Windows, so most installs do not find this version by themselves. The Microsoft Store version is not affected.
 
+You can update to 2.6.0 from any earlier version. This was tested from 1.1.0, 2.0.0, 2.4.0, 2.4.1 and 2.5.0: your data and settings stay.
+
 ### Features
 - **Choose how Pulse updates itself.** **Settings → About → Updates** has three choices: "Install automatically" (Pulse downloads the update in the background, installs it when you next quit, and a Windows notification says what was installed), "Download and ask me" (the default; Pulse downloads it and a Windows notification says "Pulse X is ready. Restart to update."; clicking it opens Settings, which has a "Restart now" button) and "Only when I check" (no background checks; the "Check for updates" button still works). The Microsoft Store version is still updated by the Store.
 

@@ -172,12 +172,37 @@ function Check-Msix {
     ForEach-Object { Copy-Item $_.FullName (Join-Path $script:dir ("msix_" + $_.Name)) -Force }
 }
 
+# Seeds the fixture data twice: into the real data folder, and into a reference copy that no Pulse build ever opens.
+# The reference copy is what the proof of "data kept" compares with, so it does not depend on the old build having the pulse tool.
+$script:refDir = Join-Path $env:TEMP 'pulse-ref'
+function Seed-Fixture {
+  $seed = & "$inRoot\fixseeder\FixtureSeeder.exe" 2>&1; Log "fixture seed: $($seed -join ' | ')"
+  $ref = & "$inRoot\fixseeder\FixtureSeeder.exe" --db (Join-Path $script:refDir 'digital_wellbeing.db') 2>&1; Log "fixture seed (reference copy): $($ref -join ' | ')"
+}
+# "Name  1h 5m" rows of 'pulse apps': name and time, without the bar.
+function Get-AppRows([string]$text) {
+  return @($text -split "`n" | ForEach-Object { if ($_ -match '^\s*(.+?)\s+((?:\d+h\s*)?\d+m)\b') { "$($Matches[1].Trim()) $($Matches[2] -replace '\s+', '')" } })
+}
+function Get-OldApps { if (Test-Path $cliExe) { return (Run-Cli @('apps', '--week', '--top', '100')).Text } else { return '' } }
+# Run after the update, with the NEW pulse tool. Every row of the reference copy (what the seeder wrote) must be in the real data,
+# and so must every row the old tool showed before the update (when it had the tool). No rows to compare is a FAIL.
+function Test-DataKept([string]$name, [string]$before) {
+  $env:PULSE_DATA_DIR = $script:refDir; $exp = Run-Cli @('apps', '--week', '--top', '100'); Remove-Item Env:\PULSE_DATA_DIR
+  $act = Run-Cli @('apps', '--week', '--top', '100')
+  Set-Content "$script:dir\$name-cli.txt" @('before (old tool, may be empty)', $before, 'expected (seeded reference copy)', $exp.Text, 'after (installed data)', $act.Text)
+  $expRows = Get-AppRows $exp.Text; $actRows = Get-AppRows $act.Text; $oldRows = Get-AppRows $before
+  # The running Pulse adds its own 0m row after the update, so only check that every expected row is still there.
+  $missing = @($expRows + $oldRows | Where-Object { $actRows -notcontains $_ })
+  $ok = ($exp.Code -eq 0 -and $act.Code -eq 0 -and $expRows.Count -gt 0 -and $missing.Count -eq 0)
+  return @{ Ok = $ok; Text = "compared $($expRows.Count) seeded rows of 'pulse apps --week' and $($oldRows.Count) rows from the old tool; missing or changed=$($missing.Count)$(if ($missing) { ' (' + ($missing -join '; ') + ')' }); tool exit codes $($exp.Code)/$($act.Code)" }
+}
+
 function Check-Upgrade {
   $v1 = Install-Pulse "$inRoot\prev\Setup.exe"
   Fresh-State; Kill-Pulse
-  $seed = & "$inRoot\fixseeder\FixtureSeeder.exe" 2>&1; Log "fixture seed: $($seed -join ' | ')"
+  Seed-Fixture
   Write-Settings @{ FirstRunCompleted = $true; Theme = 'Light'; BreakReminder_Enabled = $true; BreakReminder_Interval = 30 }
-  $before = (Run-Cli @('apps', '--week')).Text
+  $before = Get-OldApps
   $settingsBefore = Get-Content "$pdir\settings.json" -Raw
   $null = Start-Pulse; Place-Pulse
   # Like a user: run the new Setup.exe over the old install while Pulse is running, then click Update.
@@ -201,14 +226,55 @@ function Check-Upgrade {
   }
   if (-not (Get-Process DigitalWellbeing -ErrorAction SilentlyContinue)) { $null = Start-Pulse }
   Start-Sleep 8
-  $after = (Run-Cli @('apps', '--week')).Text
-  Set-Content "$script:dir\upgrade-cli.txt" @('before', $before, 'after', $after)
-  # The running Pulse adds its own 0m row after the update, so check that every seeded row is still there and unchanged.
-  $afterRows = @($after -split "`n" | ForEach-Object { $_.Trim() })
-  $sameApps = $true; foreach ($r in @($before -split "`n" | Where-Object { $_ -match '\d+\s*[hm]\b' })) { if ($afterRows -notcontains $r.Trim()) { $sameApps = $false } }
+  $kept = Test-DataKept 'upgrade' $before
   Write-Result $(if ($v2 -and $v2 -ne $v1) { 'PASS' } else { 'FAIL' }) 'upgrade-version' "$v1 -> $v2, Setup dialog Update button found=$($null -ne $btn), Pulse running=$up"
   $keptSettings = (Get-Content "$pdir\settings.json" -Raw) -match 'Light'
-  Write-Result $(if ($keptSettings -and $sameApps) { 'PASS' } else { 'FAIL' }) 'upgrade-data' "settings kept=$keptSettings, every seeded row of 'pulse apps --week' unchanged=$sameApps"
+  Write-Result $(if ($keptSettings -and $kept.Ok) { 'PASS' } else { 'FAIL' }) 'upgrade-data' "settings kept=$keptSettings, $($kept.Text)"
+}
+
+# The path real users of an old version take: the old Pulse has downloaded the new full package, and the OLD install's own
+# Update.exe applies it. The download half cannot be tested (old releases have no test feed), the apply half can.
+# Command line as UpdateManager.ApplyUpdatesAndRestart builds it (Velopack UpdateExe.cs): [--silent] apply [--package <file in the
+# packages folder>] [--waitPid <pid>] [--norestart]. The same options exist in Velopack 0.0.1298, 1.2.158 and 1.2.161 (the versions
+# of the old Pulse releases). Pulse is stopped, so there is no --waitPid. Without --norestart Update.exe starts the new Pulse.
+function Check-Apply {
+  $v1 = Install-Pulse "$inRoot\prev\Setup.exe"
+  if (-not $v1) { Write-Result 'FAIL' 'apply-version' 'the old Setup.exe did not install Pulse'; return }
+  Fresh-State; Kill-Pulse
+  Seed-Fixture
+  Write-Settings @{ FirstRunCompleted = $true; Theme = 'Light'; BreakReminder_Enabled = $true; BreakReminder_Interval = 30 }
+  $before = Get-OldApps
+  $null = Start-Pulse; Place-Pulse; Kill-Pulse           # the old build has opened the data once
+  $errors0 = @(Pulse-Log | Select-String -Pattern ' ERROR ').Count
+  $nupkg = Get-ChildItem "$inRoot\pkg" -Filter *-full.nupkg | Select-Object -First 1
+  $want = if ($job.ExpectedVersion) { $job.ExpectedVersion } else { $nupkg.Name -replace '^.*?-(\d[^-]*(?:-[^-]+)*)-full\.nupkg$', '$1' }
+  # Like the download: the package sits in the packages folder of the old install.
+  New-Item -ItemType Directory -Force "$appDir\packages" | Out-Null
+  $pkg = Join-Path "$appDir\packages" $nupkg.Name; Copy-Item $nupkg.FullName $pkg -Force
+  $u = Join-Path $appDir 'Update.exe'; $vlog = "$script:dir\velopack-apply.log"
+  $a = @('--silent', '--log', $vlog, 'apply', '--package', $pkg)
+  Log "apply command: $u $($a -join ' ')"
+  $pr = Start-Process $u -ArgumentList $a -PassThru; $null = $pr.Handle
+  if (-not $pr.WaitForExit(240000)) { Shot 'apply-hung'; $pr.Kill() }
+  $code = $pr.ExitCode; Log "apply exit code $code"
+  $sw = [Diagnostics.Stopwatch]::StartNew(); $v2 = $null; $up = $false
+  while ($sw.Elapsed.TotalSeconds -lt 120) {
+    $v2 = Exe-Version
+    $up = [bool](Get-Process DigitalWellbeing -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 })
+    if ($v2 -and $v2 -like "$want*" -and $up) { break }
+    Start-Sleep 3
+  }
+  if (-not (Get-Process DigitalWellbeing -ErrorAction SilentlyContinue)) { $null = Start-Pulse; $up = [bool](Get-Process DigitalWellbeing -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 }) }
+  Start-Sleep 8; Shot 'apply-after'
+  # Velopack writes its own log: copy every log of the old install and the Velopack log folder next to the results.
+  Get-ChildItem "$env:LOCALAPPDATA\velopack", $appDir -Filter *.log -ErrorAction SilentlyContinue | ForEach-Object { Copy-Item $_.FullName (Join-Path $script:dir ("velopack_" + $_.Name)) -Force }
+  $okV = ($code -eq 0 -and $v2 -and $v2 -ne $v1 -and $v2 -like "$want*" -and $up)
+  Write-Result $(if ($okV) { 'PASS' } else { 'FAIL' }) 'apply-version' "$v1 -> $v2 (expected $want), Update.exe $($a -join ' ') exit $code, Pulse running with a window=$up; log velopack-apply.log"
+  $kept = Test-DataKept 'apply' $before
+  $keptSettings = (Get-Content "$pdir\settings.json" -Raw) -match 'Light'
+  Write-Result $(if ($keptSettings -and $kept.Ok) { 'PASS' } else { 'FAIL' }) 'apply-data' "settings kept=$keptSettings, $($kept.Text)"
+  $errors = @(Pulse-Log | Select-String -Pattern ' ERROR ').Count - $errors0
+  Write-Result $(if ($errors -eq 0) { 'PASS' } else { 'FAIL' }) 'apply-log-errors' "error lines in the Pulse log since the update: $errors"
 }
 
 # Starts Pulse like Windows does at sign-in (--startup) and points it at a test feed folder (see TESTING.md, test-only switches).
@@ -462,6 +528,7 @@ try {
         'ui'       { Check-Ui }
         'msix'     { Check-Msix }
         'upgrade'  { Check-Upgrade }
+        'apply'    { Check-Apply }
         'update'   { Check-Update }
         'shutdown' { Check-Shutdown }
         'pending'  { Check-Pending }
