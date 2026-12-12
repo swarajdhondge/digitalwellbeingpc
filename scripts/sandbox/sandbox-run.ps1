@@ -680,6 +680,9 @@ function Check-InApp {
   Seed-Fixture
   Write-Settings @{ FirstRunCompleted = $true; Theme = 'Light'; BreakReminder_Enabled = $true; BreakReminder_Interval = 30 }
   $before = Get-OldApps
+  foreach ($u in 'https://api.github.com/repos/swarajdhondge/digitalwellbeingpc/releases?per_page=5', 'https://github.com/swarajdhondge/digitalwellbeingpc/releases/download/v2.6.0/RELEASES') {
+    try { $t0 = Get-Date; $r = Invoke-WebRequest $u -UseBasicParsing -TimeoutSec 40 -Headers @{ 'User-Agent' = 'pulse-release-check' }; Log "probe $u : $($r.StatusCode), $($r.RawContentLength) bytes, $([int]((Get-Date) - $t0).TotalMilliseconds) ms" } catch { Log "probe $u failed: $_" }
+  }
   try { $t0 = Get-Date; $rl = Invoke-RestMethod 'https://api.github.com/repos/swarajdhondge/digitalwellbeingpc/releases/latest' -UseBasicParsing -TimeoutSec 30 -Headers @{ 'User-Agent' = 'pulse-release-check' }; Log "network probe: latest release $($rl.tag_name) in $([int]((Get-Date) - $t0).TotalMilliseconds) ms" } catch { Log "network probe failed: $_" }
   $null = Start-Pulse; Place-Pulse
   $auto = Wait-Dialog 'Update Available' 45        # the old version's own check runs 5 s after the start; the box blocks the window
@@ -693,7 +696,11 @@ function Check-InApp {
   if (-not $btn) { Shot 'inapp-no-button'; Write-Result 'FAIL' 'inapp-found' "no 'Check for updates' button on the Settings page (picture inapp-no-button)"; return }
   Shot 'inapp-before-click'
   Invoke-El $btn
-  $d = Wait-Dialog 'Update Available' 90
+  $d = Wait-Dialog 'Update Available' 45
+  if (-not $d) {
+    Log "no dialog after 45 s; Pulse connections: $(@(Get-NetTCPConnection -OwningProcess (Get-Process DigitalWellbeing).Id -ErrorAction SilentlyContinue | ForEach-Object { "$($_.RemoteAddress):$($_.RemotePort) $($_.State)" }) -join ', ')"
+    $d = Wait-Dialog 'Update Available' 45
+  }
   $st = @([Windows.Automation.AutomationElement]::FromHandle((Pulse-Hwnd)).FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.Name } | Where-Object { $_ -match 'update|Checking|reach|version' }) -join ' | '
   Log "status texts after the click: $st"
   Shot 'inapp-dialog'
