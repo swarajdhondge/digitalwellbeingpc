@@ -648,6 +648,75 @@ function Check-Dropdowns {
   }
 }
 
+# The real in-app update: the OLD installed Pulse finds the newest release on GitHub by itself. A person presses
+# "Check for updates" in Settings (the button has no AutomationId, so it is found by its name), answers Yes in the
+# "Update Available" box, and Pulse downloads, installs and restarts itself. Needs -Previous and a public newer release.
+# v2.5.0 also checks once by itself 5 s after a hand start and shows the same box: that one is answered No and noted,
+# so that the button is the path that is proved.
+function Find-Dialog([string]$title) {
+  return [Windows.Automation.AutomationElement]::RootElement.FindFirst([Windows.Automation.TreeScope]::Children,
+    (New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::NameProperty), $title))
+}
+function Wait-Dialog([string]$title, [int]$seconds) {
+  for ($i = 0; $i -lt $seconds; $i++) { $d = Find-Dialog $title; if ($d) { return $d }; Start-Sleep 1 }
+  return $null
+}
+function Dialog-Text($d) {
+  $t = $d.FindAll([Windows.Automation.TreeScope]::Descendants, (New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::ControlTypeProperty), [Windows.Automation.ControlType]::Text))
+  return (@($t | ForEach-Object { $_.Current.Name }) -join ' ' -replace '\s+', ' ')
+}
+function Press-Dialog($d, [string]$name) {
+  $b = $d.FindFirst([Windows.Automation.TreeScope]::Descendants, (New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::NameProperty), $name))
+  if ($b) { Invoke-El $b; return $true }
+  return $false
+}
+function Check-InApp {
+  $v1 = Install-Pulse "$inRoot\prev\Setup.exe"
+  if (-not $v1) { Write-Result 'FAIL' 'inapp-found' 'the old Setup.exe did not install Pulse'; return }
+  Fresh-State; Kill-Pulse
+  Seed-Fixture
+  Write-Settings @{ FirstRunCompleted = $true; Theme = 'Light'; BreakReminder_Enabled = $true; BreakReminder_Interval = 30 }
+  $before = Get-OldApps
+  $null = Start-Pulse; Place-Pulse
+  Start-Sleep 12                                   # the old version's own check runs 5 s after the start
+  $auto = Find-Dialog 'Update Available'
+  if ($auto) {
+    Shot 'inapp-auto-dialog'; Log "own check showed: $(Dialog-Text $auto)"
+    $null = Press-Dialog $auto 'No'; Start-Sleep 2
+  }
+  $null = Go-Page 'NavSettings' 'Settings'
+  $btn = [Windows.Automation.AutomationElement]::FromHandle((Pulse-Hwnd)).FindFirst([Windows.Automation.TreeScope]::Descendants,
+    (New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::NameProperty), 'Check for updates'))
+  if (-not $btn) { Shot 'inapp-no-button'; Write-Result 'FAIL' 'inapp-found' "no 'Check for updates' button on the Settings page (picture inapp-no-button)"; return }
+  Shot 'inapp-before-click'
+  Invoke-El $btn
+  $d = Wait-Dialog 'Update Available' 90
+  Shot 'inapp-dialog'
+  $text = if ($d) { Dialog-Text $d } else { '' }
+  Write-Result $(if ($d) { 'PASS' } else { 'FAIL' }) 'inapp-found' "after the button the old version $v1 showed $(if ($d) { "'Update Available': $text" } else { 'no dialog within 90 s' }); its own check on start showed a dialog=$([bool]$auto)"
+  if (-not $d) { return }
+  $errors0 = @(Pulse-Log | Select-String -Pattern ' ERROR ').Count
+  $null = Press-Dialog $d 'Yes'
+  $sw = [Diagnostics.Stopwatch]::StartNew(); $v2 = $null; $up = $false
+  while ($sw.Elapsed.TotalSeconds -lt 360) {
+    $v2 = Exe-Version
+    $up = [bool](Get-Process DigitalWellbeing -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 })
+    if ($v2 -and $v2 -ne $v1 -and $up) { break }
+    Start-Sleep 3
+  }
+  if (-not (Get-Process DigitalWellbeing -ErrorAction SilentlyContinue)) { $null = Start-Pulse; $up = [bool](Get-Process DigitalWellbeing -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 }) }
+  Start-Sleep 8; Shot 'inapp-after'
+  Get-ChildItem "$env:LOCALAPPDATA\velopack", $appDir -Filter *.log -ErrorAction SilentlyContinue | ForEach-Object { Copy-Item $_.FullName (Join-Path $script:dir ("velopack_" + $_.Name)) -Force }
+  $want = $job.ExpectedVersion
+  $okV = ($v2 -and $v2 -ne $v1 -and $up -and ((-not $want) -or $v2 -like "$want*"))
+  Write-Result $(if ($okV) { 'PASS' } else { 'FAIL' }) 'inapp-version' "$v1 -> $v2 (expected '$want') after Yes in the dialog, Pulse running with a window=$up, took $([int]$sw.Elapsed.TotalSeconds) s"
+  $kept = Test-DataKept 'inapp' $before
+  $keptSettings = (Get-Content "$pdir\settings.json" -Raw) -match 'Light'
+  Write-Result $(if ($keptSettings -and $kept.Ok) { 'PASS' } else { 'FAIL' }) 'inapp-data' "settings kept=$keptSettings, $($kept.Text)"
+  $errors = @(Pulse-Log | Select-String -Pattern ' ERROR ').Count - $errors0
+  Write-Result $(if ($errors -eq 0) { 'PASS' } else { 'FAIL' }) 'inapp-log-errors' "error lines in the Pulse log since the update: $errors"
+}
+
 try {
   Disable-Dnd
   foreach ($c in $job.Checks) {
@@ -662,6 +731,7 @@ try {
         'upgrade'  { Check-Upgrade }
         'apply'    { Check-Apply }
         'owndata'  { Check-OwnData }
+        'inapp'    { Check-InApp }
         'update'   { Check-Update }
         'shutdown' { Check-Shutdown }
         'pending'  { Check-Pending }
