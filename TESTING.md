@@ -59,7 +59,7 @@ that the fixture seeder wrote, so they do not need the old build to have the `pu
 The `owndata` check proves the other half: data that an old version recorded itself, in its own folder and file layout. It installs the old
 Setup.exe, lets that Pulse run for about 4 minutes with input and two windows in turn, stops it, and reads the database with `FixtureSeeder --dump`
 (table row counts and screen time seconds per day). Then `Update.exe` applies the new package, and the same facts are read again.
-It takes about 10 minutes. It is `FAIL` when the old version recorded nothing.
+It takes about 10 minutes, because the old app writes to its database every 5 minutes. It is `FAIL` when the old version recorded nothing.
 
 The script writes `PASS` and `FAIL` lines to `RESULTS.txt` in its run folder, with logs and screenshots. Run one
 sandbox at a time.
