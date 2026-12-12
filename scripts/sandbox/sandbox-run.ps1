@@ -678,8 +678,7 @@ function Check-InApp {
   Write-Settings @{ FirstRunCompleted = $true; Theme = 'Light'; BreakReminder_Enabled = $true; BreakReminder_Interval = 30 }
   $before = Get-OldApps
   $null = Start-Pulse; Place-Pulse
-  Start-Sleep 12                                   # the old version's own check runs 5 s after the start
-  $auto = Find-Dialog 'Update Available'
+  $auto = Wait-Dialog 'Update Available' 45        # the old version's own check runs 5 s after the start; the box blocks the window
   if ($auto) {
     Shot 'inapp-auto-dialog'; Log "own check showed: $(Dialog-Text $auto)"
     $null = Press-Dialog $auto 'No'; Start-Sleep 2
