@@ -112,6 +112,7 @@ Sandbox checks: only a check with a proven date below has run end to end. The ot
 | `msix` | 2026-11-25 |
 | `apply` | 2026-12-12 |
 | `owndata` | 2026-12-12 |
+| `inapp` | 2026-12-12 |
 
 | Component | What can break | Proof | Level |
 |---|---|---|---|
