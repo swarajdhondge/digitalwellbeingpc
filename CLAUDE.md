@@ -22,3 +22,12 @@ These rules apply to every Claude session in this repo, local or cloud.
 
 - Follow the existing design. Make the minimum change.
 - Touch only what the task needs.
+
+## Tracker
+
+The owner keeps this repo's open work in a private tracker (stories and tickets), not in this repo.
+
+- If you have the `storyboard` skill, use it: it says where the tickets are and how to move them.
+- If not: put the ticket ID you were given in the PR title (`DW-07: ...`), and the ticket ID with the PR link in
+  your final report. The tracker moves the ticket to done when the PR merges.
+- Do not add TODO lists or tracker files to this repo.
