@@ -31,3 +31,7 @@ The owner keeps this repo's open work in a private tracker (stories and tickets)
 - If not: put the ticket ID you were given in the PR title (`DW-07: ...`), and the ticket ID with the PR link in
   your final report. The tracker moves the ticket to done when the PR merges.
 - Do not add TODO lists or tracker files to this repo.
+
+## Shared skills
+
+Agents may have a shared compliance skill linked locally (not committed). Other skills from github.com/anthropics/knowledge-work-plugins are used only when a task needs them.
