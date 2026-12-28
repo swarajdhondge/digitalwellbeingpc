@@ -1,0 +1,18 @@
+# Rules table (format version 1). Read tests/rules-tables/README.md.
+table: alerts-newer-alert-of-the-same-kind-replaces
+about: A limit that reminds every 5 minutes: each new alert replaces the one before.
+vs_2x: Door E.5: a newer alert of the same kind replaces the older one.
+start_mono: 1036000000
+start_wall: 1797066000000
+start_off: 60
+until_mono: 1036960000
+events:
+call 1036000000 limit.put app=discord minutes=5 remind=5
+at 1036000000 wall 1797066000000 off 60 front discord "Discord"
+repeat 1036000000 1036960000 240000 input
+expect:
+alert 2026-12-12T10:05:00+01:00 limit Notify_AppLimitWarn limits toast app=Discord
+clear 2026-12-12T10:10:00+01:00 limit replaced
+alert 2026-12-12T10:10:00+01:00 limit Notify_AppLimitWarn limits toast app=Discord
+clear 2026-12-12T10:15:00+01:00 limit replaced
+alert 2026-12-12T10:15:00+01:00 limit Notify_AppLimitWarn limits toast app=Discord

@@ -1,0 +1,28 @@
+# Counting table (format version 1). Read tests/tables/README.md.
+table: 07-lock-unlock
+about: The PC is locked from 09:10:00 to 09:40:00: nothing counts while locked.
+tolerance_ms: 0
+vs_2x: same numbers; the screen total of 2.x is up to 1 s lower at the stop
+# core starts at local 2026-12-12 09:00:00
+start_mono: 100000000
+start_wall: 1797062400000
+start_off: 60
+# the core stops at local 2026-12-12 09:50:00
+until_mono: 103000000
+timer: on
+events:
+# Old rules: Pause on SessionLock stops screen time and the app tracker; Resume on SessionUnlock starts both and the app tracker
+# reads the front app again (App.xaml.cs:321-368, ScreenTimeTracker.cs:144-184). The paused gap is not counted.
+# local time of this line: 2026-12-12 09:00:00 (offset +60 min)
+at 100000000 wall 1797062400000 off 60 front code "Visual Studio Code"
+# local time of this line: 2026-12-12 09:10:00 (offset +60 min)
+at 100600000 wall 1797063000000 off 60 session locked
+# local time of this line: 2026-12-12 09:40:00 (offset +60 min)
+at 102400000 wall 1797064800000 off 60 session unlocked
+expect:
+screen 2026-12-12 1200
+screen_row 2026-12-12T09:00:00+01:00 2026-12-12T09:10:00+01:00
+screen_row 2026-12-12T09:40:00+01:00 2026-12-12T09:50:00+01:00
+app_row code 2026-12-12T09:00:00+01:00 2026-12-12T09:10:00+01:00
+app_row code 2026-12-12T09:40:00+01:00 2026-12-12T09:50:00+01:00
+app_secs 2026-12-12 code 1200

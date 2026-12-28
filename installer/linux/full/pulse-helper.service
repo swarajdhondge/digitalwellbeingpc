@@ -1,0 +1,16 @@
+[Unit]
+Description=Pulse helper (one for each desktop session)
+Documentation=https://digitalwellbeingpc.com
+# The service is a system unit and cannot start a process in a desktop session. This user unit does (door E.6).
+After=graphical-session.target
+
+[Service]
+Type=simple
+Environment=PULSE_RUN_MODE=system
+ExecStart=/opt/pulse/pulse-helper
+Restart=always
+RestartSec=3
+
+[Install]
+# default.target: the helper starts at the first sign-in of every user, with or without a graphical session at that moment.
+WantedBy=default.target

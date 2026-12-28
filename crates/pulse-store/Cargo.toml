@@ -1,0 +1,30 @@
+[package]
+name = "pulse-store"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+build = "build.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+# No default features: the default ones add a wasm-only dependency. `backup` is needed for the daily safety copy.
+# No `bundled`: rusqlite then links the library named `sqlite3`; build.rs makes that library from
+# vendor/sqlite3mc/ (SQLite3 Multiple Ciphers, unchanged). Proven by the probe `lockcheck`.
+rusqlite = { version = "0.44.0", default-features = false, features = ["backup"] }
+# The JSON of `settings.json` and `theme.json` (2.x) and the `row_json` of rows kept aside.
+serde_json = "1.0.157"
+# The one-file backup (the zip library line): `zip` 9.x, licence MIT. No default
+# features (they bring AES, bzip2, lzma, zstd and more that a Pulse backup never uses); only deflate, which 2.x zips use.
+zip = { version = "9.9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Security_Cryptography",
+    "Win32_Storage_FileSystem",
+] }
+
+[build-dependencies]
+cc = "1.14"

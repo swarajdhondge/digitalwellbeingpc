@@ -1,0 +1,15 @@
+# Rules table (format version 1). Read tests/rules-tables/README.md.
+table: sound-device-change-ends-the-session
+about: The default device changes from headphones to speakers: the row of the first device ends at the switching sample, a new row starts there.
+vs_2x: Same as 2.x (SoundMonitoringService.OnDispatcherTimerTick: HandleDeviceChange). The base value follows the device kind: 0.5 x 100 = 50 and 0.5 x 90 = 45.
+start_mono: 1036000000
+start_wall: 1797066000000
+start_off: 60
+until_mono: 1036120000
+events:
+repeat 1036010000 1036030000 10000 sound 0.5 1 headphones
+repeat 1036040000 1036060000 10000 sound 0.5 1 speakers
+at 1036070000 wall 1797066070000 off 60 sound 0.5 0 speakers
+expect:
+sound_row 2026-12-12T10:00:10+01:00 2026-12-12T10:00:40+01:00 listen_ms=30000 harm_ms=0 avg=0.500 max_spl=50.0 harmful=0
+sound_row 2026-12-12T10:00:40+01:00 2026-12-12T10:01:10+01:00 listen_ms=30000 harm_ms=0 avg=0.500 max_spl=45.0 harmful=0

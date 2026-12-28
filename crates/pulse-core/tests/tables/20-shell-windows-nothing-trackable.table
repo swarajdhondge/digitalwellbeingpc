@@ -1,0 +1,31 @@
+# Counting table (format version 1). Read tests/tables/README.md.
+table: 20-shell-windows-nothing-trackable
+about: The desktop and the taskbar are in front for most of the time: no app row, screen time counts.
+tolerance_ms: 0
+vs_2x: same numbers (the system part makes the shell window choice)
+# core starts at local 2026-12-12 09:00:00
+start_mono: 100000000
+start_wall: 1797062400000
+start_off: 60
+# the core stops at local 2026-12-12 09:20:00
+until_mono: 101200000
+timer: on
+events:
+# Old rule: a window of the process explorer is tracked only for the classes CabinetWClass and ExploreWClass; Progman, WorkerW,
+# Shell_TrayWnd and the like give "null" and end the session (FocusChangeListener.cs:97-99; test ExplorerShellIsNotFileExplorer).
+# The system part makes that choice and sends "front none" (see the identity tests). The core only sees "nothing trackable".
+# The test Tick_NothingTrackableInFront_StaysEmpty: the safety check finds nothing and no row opens.
+# the desktop
+# local time of this line: 2026-12-12 09:00:00 (offset +60 min)
+at 100000000 wall 1797062400000 off 60 front none
+# a file window of explorer: tracked
+# local time of this line: 2026-12-12 09:10:00 (offset +60 min)
+at 100600000 wall 1797063000000 off 60 front explorer "File Explorer"
+# the taskbar
+# local time of this line: 2026-12-12 09:15:00 (offset +60 min)
+at 100900000 wall 1797063300000 off 60 front none
+expect:
+screen 2026-12-12 1200
+screen_row 2026-12-12T09:00:00+01:00 2026-12-12T09:20:00+01:00
+app_row explorer 2026-12-12T09:10:00+01:00 2026-12-12T09:15:00+01:00 name=File_Explorer
+app_secs 2026-12-12 explorer 300

@@ -1,18 +1,8 @@
-# >>> .gitignore for Digital Balance solution <<<
-# See https://github.com/github/gitignore/blob/main/VisualStudio.gitignore for reference
-
-# Build outputs
-**/bin/
-**/obj/
-
-# Publish folders
+# Build output
+target/
+/out/
 /publish/
 /releases/
-
-# MSIX packaging outputs
-/installer/bin/
-/installer/obj/
-/installer/AppPackages/
 
 # Certificates and signing keys
 *.pfx
@@ -21,8 +11,7 @@
 *.crt
 *.key
 *.pem
-*.snk
-Add-AppDevPackage.ps1
+*.age
 
 # Local secrets and environment overrides
 .env
@@ -30,83 +19,23 @@ Add-AppDevPackage.ps1
 !.env.example
 secrets.json
 
-# Visual Studio workspace & user files
-*.suo
-*.user
-*.userosscache
-*.sln.docstates
-
-# Rider
-.idea/
-
-# VS Code
-.vscode/
-
-# Visual Studio itself
-.vs/
-
-# NuGet
-*.nupkg
-*.snupkg
-*.nuspec
-.nuget/
-packages/
-
-# Dotnet CLI
-project.lock.json
-project.fragment.lock.json
-artifacts/
-
-# Store/package outputs (regenerated for each release)
-*.msix
-*.msixupload
-*.msixbundle
-*.appx
-*.appxupload
-*.appxbundle
-
-# Local app data and backups
-*.db
-*.db-shm
-*.db-wal
-*.sqlite
-*.sqlite3
-pulse-backup-*.zip
-
-# Test results / coverage
-TestResults/
-*.trx
-*.coverage
-*.coveragexml
-
-# FlaUI UI-test screenshots
-.uishots/
-
-# Logs
-*.log
-
-# OS junk
+# OS and editor files
+.DS_Store
 Thumbs.db
-ehthumbs.db
-Desktop.ini
-*.DS_Store
-
-# Swap files, temp
+.vs/
+.vscode/
+.idea/
 *.swp
 *.tmp
 *.bak
 
-# Internal planning / release / store-listing docs — kept LOCAL only, never committed.
-docs/
+# Local scratch (test output, bundles)
+tmp/
 
-# AI tooling
+# Local tooling and notes
 .claude/
 .codex/
 .cursor/
 .playwright-mcp/
-
-# Private agent plans and handoffs (never public)
+docs/
 work/
-
-# Local scratch (bundles, test output)
-tmp/

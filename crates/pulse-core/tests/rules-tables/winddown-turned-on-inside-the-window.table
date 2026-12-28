@@ -1,0 +1,14 @@
+# Rules table (format version 1). Read tests/rules-tables/README.md.
+table: winddown-turned-on-inside-the-window
+about: The rule is switched on inside the window: no notice, but the cue shows at once.
+vs_2x: Same as 2.x: UpdateWindDownService restarts with Start(false) and then sets the visual (MW:350-369).
+start_mono: 1077400000
+start_wall: 1797107400000
+start_off: 60
+until_mono: 1079200000
+events:
+call 1077400000 winddown.set enabled=1
+at 1077400000 wall 1797107400000 off 60 front code "Visual Studio Code"
+repeat 1077400000 1079200000 240000 input
+expect:
+alert 2026-12-12T21:30:00+01:00 winddown WindDown_NotifyBody settings silent summary_hours=0 summary_minutes=0

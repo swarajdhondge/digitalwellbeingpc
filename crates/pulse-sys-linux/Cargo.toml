@@ -1,0 +1,26 @@
+[package]
+name = "pulse-sys-linux"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+pulse-sys = { path = "../pulse-sys" }
+pulse-types = { path = "../pulse-types" }
+# The display name rules of 2.x (known apps, camel case split) are shared with the reports.
+pulse-core = { path = "../pulse-core" }
+# The words of the tray menu (the same menu data as the Windows tray, `src/linux/tray.rs`).
+pulse-texts = { path = "../pulse-texts" }
+
+# D-Bus only (zbus for the Linux D-Bus calls). The C calls (clock, time zone, timer) are declared by
+# hand, as in the service and the door client (decision: no `libc` crate).
+[target.'cfg(target_os = "linux")'.dependencies]
+zbus = "5"
+# KDE idle notices: the Wayland protocol ext-idle-notify-v1 (approved by the with the card).
+wayland-client = "0.31"
+# Sound: the PulseAudio protocol in plain Rust (MIT, no system library; PipeWire answers it).
+pulseaudio = "0.3"
+wayland-protocols = { version = "0.32", features = ["client", "staging"] }

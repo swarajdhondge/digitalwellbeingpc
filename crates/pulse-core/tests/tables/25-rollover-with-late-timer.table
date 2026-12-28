@@ -1,0 +1,28 @@
+# Counting table (format version 1). Read tests/tables/README.md.
+table: 25-rollover-with-late-timer
+about: The timer is late by 50 s at midnight: the cut still happens at exact midnight.
+tolerance_ms: 0
+vs_2x: same numbers (the old test calls the check late and gets the cut at exact midnight)
+# core starts at local 2026-12-12 23:59:30
+start_mono: 100000000
+start_wall: 1797116370000
+start_off: 60
+# the core stops at local 2026-12-13 00:00:20
+until_mono: 100050000
+timer: off
+events:
+# Old test AppUsageTracker_Rollover_CutsAtExactMidnight: the check runs late and the prior row ends at exactly 00:00:00.
+# Old rule: "detected within one save/switch tick of actual midnight, not sliced to the second" is only about WHEN it is found;
+# the cut is at the exact local midnight (AppUsageTracker.cs:223-235). The timer is off: the stop at 00:00:20 finds it.
+# The silence is 50 s, under the 60 s of the gap rule (table 17), so nothing else happens.
+# local time of this line: 2026-12-12 23:59:30 (offset +60 min)
+at 100000000 wall 1797116370000 off 60 front code "Visual Studio Code"
+expect:
+screen 2026-12-12 30
+screen 2026-12-13 20
+screen_row 2026-12-12T23:59:30+01:00 2026-12-13T00:00:00+01:00
+screen_row 2026-12-13T00:00:00+01:00 2026-12-13T00:00:20+01:00
+app_row code 2026-12-12T23:59:30+01:00 2026-12-13T00:00:00+01:00
+app_row code 2026-12-13T00:00:00+01:00 2026-12-13T00:00:20+01:00
+app_secs 2026-12-12 code 30
+app_secs 2026-12-13 code 20

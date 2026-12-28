@@ -1,0 +1,19 @@
+# Rules table (format version 1). Read tests/rules-tables/README.md.
+table: quiet-hour-rules-set-but-nothing-due
+about: Every rule is set, but nothing is due in the hour (goal 8 h, limit 8 h, break at 60 minutes, wind-down at 21:00): no wake is given.
+vs_2x: 2.x checks every 30 s or 60 s all the time; Pulse 3 asks for the due moments only (break: 11:00:00, after the run).
+start_mono: 1036000000
+start_wall: 1797066000000
+start_off: 60
+until_mono: 1039540000
+events:
+call 1036000000 goal.set minutes=480
+call 1036000000 limit.put app=code minutes=480
+call 1036000000 break.set enabled=1 interval=60
+call 1036000000 winddown.set enabled=1
+call 1036000000 hearing.set alerts=1 threshold=75
+at 1036000000 wall 1797066000000 off 60 front code "Visual Studio Code"
+repeat 1036000000 1039540000 240000 input
+expect:
+save goal_last_reminder none
+wakes 0

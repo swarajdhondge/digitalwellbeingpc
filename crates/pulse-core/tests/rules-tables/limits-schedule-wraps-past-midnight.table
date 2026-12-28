@@ -1,0 +1,17 @@
+# Rules table (format version 1). Read tests/rules-tables/README.md.
+table: limits-schedule-wraps-past-midnight
+about: Schedule 22:00 to 06:00, Warn, once a day: the alert comes at 22:00 and again at the next midnight (a new calendar day), while the app stays in front.
+vs_2x: A5: 2.x checks every 30 s. The window wraps past midnight (test IsLimitExceeded_OvernightSchedule_WrapsPastMidnight); once a day waits for tomorrow (test Reminder_OnceADay_WaitsForTomorrow).
+start_mono: 1078600000
+start_wall: 1797108600000
+start_off: 60
+until_mono: 1086940000
+events:
+call 1078600000 limit.put app=discord minutes=0 schedule=1320-360 remind=0
+at 1078600000 wall 1797108600000 off 60 front discord "Discord"
+repeat 1078600000 1086940000 240000 input
+expect:
+alert 2026-12-12T22:00:00+01:00 limit Notify_AppLimitWarn limits toast app=Discord
+clear 2026-12-12T22:10:00+01:00 limit expired
+alert 2026-12-13T00:00:00+01:00 limit Notify_AppLimitWarn limits toast app=Discord
+old_window alert limit 2026-12-12T22:00:00+01:00 2026-12-12T22:00:30+01:00

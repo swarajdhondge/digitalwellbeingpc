@@ -1,0 +1,47 @@
+[package]
+name = "pulse-shell"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+build = "build.rs"
+
+[lints]
+workspace = true
+
+[lib]
+name = "pulse_shell"
+path = "src/lib.rs"
+
+[[bin]]
+name = "pulse-shell"
+path = "src/main.rs"
+
+[features]
+# The development-only self-test pages: `pulse-shell --selftest <folder>` opens them in the real web view.
+# A normal build has no way to open them.
+selftest = []
+
+# Tauri 2 is approved in plan section 10 (the system web view, as  proved it). The shell uses its core API and one
+# plugin: tauri-plugin-dialog, for the folder and file picker of an earlier step). The forwarder lists are not written here: `pulse_types::registry` has them.
+[dependencies]
+pulse-door-client = { path = "../pulse-door-client" }
+pulse-http = { path = "../pulse-http" }
+pulse-texts = { path = "../pulse-texts" }
+pulse-types = { path = "../pulse-types" }
+pulse-update = { path = "../pulse-update" }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+tauri = { version = "2", features = ["custom-protocol"] }
+tauri-plugin-dialog = "2"
+
+# Linux only: the WebKit settings of the dashboard box (WebRTC and media stream off).
+# The version and the feature are the ones that Tauri and wry already use, so `Cargo.lock` gets no new crate.
+[target.'cfg(target_os = "linux")'.dependencies]
+webkit2gtk = { version = "3", features = ["v2_40"] }
+
+# Raw C bindings only: the one-instance lock of the shell (a named mutex).
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Threading"] }
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }

@@ -1,0 +1,17 @@
+{
+  "identifier": "locked-box",
+  "description": "The locked box: the forwarder with the dashboard list, the state of the door, the door events. Nothing else.",
+  "windows": ["box"],
+  "permissions": [
+    "allow-door",
+    "allow-door-state",
+    "allow-box-beat",
+    "allow-box-open-main",
+    "allow-box-info",
+    "allow-selftest-info",
+    "allow-selftest-calls",
+    "allow-selftest-report",
+    "core:event:allow-listen",
+    "core:event:allow-unlisten"
+  ]
+}

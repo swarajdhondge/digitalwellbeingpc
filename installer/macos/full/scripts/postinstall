@@ -1,0 +1,35 @@
+#!/bin/sh
+# Runs as root at the end of the Pulse package. Puts the service and the helper in place and starts them.
+# Never writes in the folder of any user (the design: the one-folder rule). Safe to run again (an update runs it too).
+set -u
+APP=/Applications/Pulse.app
+DATA="/Library/Application Support/Pulse"
+DAEMON=/Library/LaunchDaemons/com.digitalwellbeingpc.pulse.service.plist
+AGENT=/Library/LaunchAgents/com.digitalwellbeingpc.pulse.helper.plist
+
+# The programs belong to root and nobody else may write them (the peer proof of the service asks for this).
+/usr/sbin/chown -R root:wheel "$APP" || exit 1
+/bin/chmod -R go-w "$APP" || exit 1
+
+# The data folder: the service makes and checks its content; the folder itself is root's, and others only pass through it.
+/bin/mkdir -p "$DATA" || exit 1
+/usr/sbin/chown root:wheel "$DATA" || exit 1
+/bin/chmod 711 "$DATA" || exit 1
+
+# A copy of the plists made earlier is replaced; the old service is stopped first.
+/bin/launchctl bootout system/com.digitalwellbeingpc.pulse.service >/dev/null 2>&1
+/bin/cp "$APP/Contents/Resources/com.digitalwellbeingpc.pulse.service.plist" "$DAEMON" || exit 1
+/bin/cp "$APP/Contents/Resources/com.digitalwellbeingpc.pulse.helper.plist" "$AGENT" || exit 1
+/usr/sbin/chown root:wheel "$DAEMON" "$AGENT" || exit 1
+/bin/chmod 644 "$DAEMON" "$AGENT" || exit 1
+
+/bin/launchctl bootstrap system "$DAEMON" || exit 1
+
+# The helper of the person who is signed in now. Every other user gets theirs at their own sign-in (launchd reads
+# /Library/LaunchAgents then).
+UID_NOW=$(/usr/bin/stat -f %u /dev/console 2>/dev/null)
+if [ -n "$UID_NOW" ] && [ "$UID_NOW" != "0" ]; then
+    /bin/launchctl bootout "gui/$UID_NOW/com.digitalwellbeingpc.pulse.helper" >/dev/null 2>&1
+    /bin/launchctl bootstrap "gui/$UID_NOW" "$AGENT" || echo "pulse: the helper of user $UID_NOW will start at the next sign-in" >&2
+fi
+exit 0

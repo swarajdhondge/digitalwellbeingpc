@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The full Windows install: one MSI for the whole PC, built with WiX (a test-only build
+     tool, MS-RL, 5.0.x). It puts the programs in C:\Program Files\Pulse (the admin-only default of that folder), registers the service
+     PulseService (start at boot, restart after a failure), puts the folder on the PATH of the PC and adds a Start menu entry. The data folder
+     C:\ProgramData\Pulse is made and closed by the service itself (os::windows::lock_data_dir); an uninstall keeps it .
+     Build: installer/windows/build.ps1 -Bin <folder of the .exe files> -Out <folder> -Version 3.0.0 -->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
+  <Package Name="Pulse (full version)" Manufacturer="Pulse" Version="$(Version)" UpgradeCode="6b0a7d62-5f4e-4c1d-9a39-4e0d3a2f71c5"
+           Scope="perMachine" InstallerVersion="500" Compressed="yes">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Pulse is installed on this PC." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <!-- The first page: what admin rights are used for (overview, "Depth"). The words are in license.rtf. -->
+    <WixVariable Id="WixUILicenseRtf" Value="$(Here)license.rtf" />
+    <ui:WixUI Id="WixUI_Minimal" />
+
+    <!-- The one-time token of the move from the light version . The light version starts this MSI elevated with PULSE_MOVE_TOKEN=<random>;
+         the MSI keeps it in a key that only SYSTEM and Administrators can read. A call of `import.light` may let the service remove its own
+         install after a failed move only when it presents this token. A direct install has no token: no value is written. -->
+    <Property Id="PULSE_MOVE_TOKEN" Secure="yes" Hidden="yes" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="Pulse">
+        <Component Id="ServiceProgram" Guid="a1c3e5f7-0b2d-4f60-8a1c-3e5f70b2d4f6" Bitness="always64">
+          <File Id="ServiceExe" Source="$(Bin)\pulse-service.exe" KeyPath="yes" />
+          <ServiceInstall Id="PulseServiceInstall" Name="PulseService" DisplayName="Pulse" Type="ownProcess" Start="auto" ErrorControl="normal"
+                          Account="LocalSystem" Arguments="--service"
+                          Description="Counts screen time for every user of this PC and keeps the limits that an admin sets." />
+          <ServiceControl Id="PulseServiceControl" Name="PulseService" Start="install" Stop="both" Remove="uninstall" Wait="yes" />
+          <util:ServiceConfig ServiceName="PulseService" FirstFailureActionType="restart" SecondFailureActionType="restart"
+                         ThirdFailureActionType="restart" RestartServiceDelayInSeconds="5" ResetPeriodInDays="1" />
+        </Component>
+        <Component Id="HelperProgram" Guid="b2d4f608-1c3e-4a71-9b2d-4f6081c3e5a7" Bitness="always64">
+          <File Id="HelperExe" Source="$(Bin)\pulse-helper.exe" KeyPath="yes" />
+        </Component>
+        <Component Id="ShellProgram" Guid="c3e5a719-2d4f-4b82-8c3e-5a7192d4f6b8" Bitness="always64">
+          <File Id="ShellExe" Source="$(Bin)\pulse-shell.exe" KeyPath="yes" />
+        </Component>
+        <Component Id="CommandProgram" Guid="d4f6b82a-3e5a-4c93-9d4f-6b82a3e5a7c9" Bitness="always64">
+          <File Id="CommandExe" Source="$(Bin)\pulse.exe" KeyPath="yes" />
+          <Environment Id="PulsePath" Name="PATH" Value="[INSTALLFOLDER]" Part="last" Action="set" System="yes" />
+        </Component>
+        <Component Id="MoveToken" Guid="07b8da4c-5a7c-4eb5-9f6b-8da4c5a7c9a1" Bitness="always64" Condition="PULSE_MOVE_TOKEN">
+          <RegistryKey Root="HKLM" Key="Software\Pulse3\Move" ForceCreateOnInstall="yes">
+            <RegistryValue Name="Token" Type="string" Value="[PULSE_MOVE_TOKEN]" KeyPath="yes" />
+            <util:PermissionEx User="SYSTEM" GenericAll="yes" />
+            <util:PermissionEx User="Administrators" GenericAll="yes" />
+          </RegistryKey>
+        </Component>
+        <!-- The version of the install: the service and the update step read it (pulse_update::version::installed_version). -->
+        <Component Id="VersionFile" Guid="e5a7c93b-4f6b-4da4-8e5a-7c93b4f6b8da" Bitness="always64">
+          <File Id="VersionManifest" Source="$(Out)\sq.version" KeyPath="yes" />
+        </Component>
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="StartMenuEntry" Guid="f6b8da4c-5a7c-4eb5-9f6b-8da4c5a7c93e" Bitness="always64">
+        <Shortcut Id="PulseShortcut" Name="Pulse" Target="[INSTALLFOLDER]pulse-shell.exe" WorkingDirectory="INSTALLFOLDER" />
+        <RegistryValue Root="HKLM" Key="Software\Pulse3" Name="StartMenu" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+
+    <Feature Id="Main" Title="Pulse" Level="1">
+      <ComponentRef Id="ServiceProgram" />
+      <ComponentRef Id="HelperProgram" />
+      <ComponentRef Id="ShellProgram" />
+      <ComponentRef Id="CommandProgram" />
+      <ComponentRef Id="VersionFile" />
+      <ComponentRef Id="MoveToken" />
+      <ComponentRef Id="StartMenuEntry" />
+    </Feature>
+  </Package>
+</Wix>

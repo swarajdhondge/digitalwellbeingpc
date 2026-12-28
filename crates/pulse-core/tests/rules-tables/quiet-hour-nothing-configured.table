@@ -1,0 +1,13 @@
+# Rules table (format version 1). Read tests/rules-tables/README.md.
+table: quiet-hour-nothing-configured
+about: A quiet hour with every rule at its default: the engines ask for no wake at all.
+vs_2x: 2.x runs 8 timers (30 s and 60 s checks) in this hour; Pulse 3 has none.
+start_mono: 1036000000
+start_wall: 1797066000000
+start_off: 60
+until_mono: 1039600000
+events:
+at 1036000000 wall 1797066000000 off 60 front code "Visual Studio Code"
+repeat 1036000000 1039600000 240000 input
+expect:
+wakes 0

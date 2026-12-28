@@ -1,0 +1,12 @@
+# Insights table (format version 1). Read tests/insights-tables/README.md.
+table: app-grew-too-little
+about: Growth of 25 minutes is under the 30 minutes of the rule.
+monday: 20794
+events:
+name alpha Alpha
+day -7..-3 screen=100m
+day 0..4 screen=100m
+app -7..-3 alpha 20m
+app 0..4 alpha 25m
+expect:
+none app_grew

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-dashboard-apply"
+description = "Enables the dashboard_apply command without any pre-configured scope."
+commands.allow = ["dashboard_apply"]
+
+[[permission]]
+identifier = "deny-dashboard-apply"
+description = "Denies the dashboard_apply command without any pre-configured scope."
+commands.deny = ["dashboard_apply"]

@@ -1,0 +1,16 @@
+[package]
+name = "pulse-link-ways"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+# The ways that carry locked envelopes between linked PCs (spec/linking.md section 13).
+# The folder and home network ways use the standard library only; the server way uses `pulse-http`, the one HTTPS client. The crate moves opaque bytes. Keys, locks and messages are in the sync
+# core; the only link between the two is the envelope header of spec/linking.md 5.1.
+
+[dependencies]
+pulse-http = { path = "../pulse-http" }
+serde_json = "1.0.157"

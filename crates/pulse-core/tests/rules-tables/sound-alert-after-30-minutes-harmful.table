@@ -1,0 +1,15 @@
+# Rules table (format version 1). Read tests/rules-tables/README.md.
+table: sound-alert-after-30-minutes-harmful
+about: Loud listening with the volume at 0.9 on headphones: one hearing alert when 30 minutes of harmful time are complete.
+vs_2x: Same moment as 2.x (the sample that completes 30 minutes). The 2.x 5 minute chunks do not exist here (A7), so there is one row.
+start_mono: 1036000000
+start_wall: 1797066000000
+start_off: 60
+until_mono: 1038100000
+# 180 samples of 10 s are 30 minutes: the 180th is at 10:30:00.
+events:
+repeat 1036010000 1037870000 10000 sound 0.9 1 headphones
+at 1037880000 wall 1797067880000 off 60 sound 0.9 0 headphones
+expect:
+alert 2026-12-12T10:30:00+01:00 hearing Notify_HearingAlertBody sound toast
+sound_row 2026-12-12T10:00:10+01:00 2026-12-12T10:31:20+01:00 listen_ms=1870000 harm_ms=1870000 avg=0.900 max_spl=90.0 harmful=1

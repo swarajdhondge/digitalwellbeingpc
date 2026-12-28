@@ -1,0 +1,28 @@
+#!/bin/sh
+# Put the release key from the encrypted backup back in a Keychain (a new Mac, or a lost keychain item).
+#   sh tools/release/restore-key <backup file>
+# age asks for the passphrase. It prints ONLY the public key. It refuses when the keychain already holds a release key.
+# Test mode: KEYCHAIN=<file> and AGE_IDENTITY=<age identity file> (no passphrase prompt).
+set -eu
+HERE="$(cd "$(dirname "$0")" && pwd)"
+. "$HERE/common.sh"
+need security; need openssl; need age; need xxd
+
+[ $# -eq 1 ] || { echo "usage: sh tools/release/restore-key <backup file>" >&2; exit 2; }
+[ -f "$1" ] || { echo "error: $1 is not a file" >&2; exit 1; }
+if keychain_has_key; then
+    echo "error: the keychain already holds a release key. Nothing was changed." >&2
+    exit 1
+fi
+if [ -n "${AGE_IDENTITY:-}" ]; then
+    PLAIN="$(age -d -i "$AGE_IDENTITY" "$1")"
+else
+    PLAIN="$(age -d "$1")"
+fi
+SEED="$(printf '%s\n' "$PLAIN" | sed -n 's/^seed=//p')"
+WANT="$(printf '%s\n' "$PLAIN" | sed -n 's/^public=//p')"
+is_seed "$SEED" || { echo "error: the backup holds no key" >&2; exit 1; }
+PUBLIC="$(seed_public "$SEED")"
+[ "$PUBLIC" = "$WANT" ] || { echo "error: the key in the backup does not match its public key. Nothing was changed." >&2; exit 1; }
+keychain_store "$SEED" || { echo "error: the keychain refused the key" >&2; exit 1; }
+echo "$PUBLIC"

@@ -1,0 +1,29 @@
+# Counting table (format version 1). Read tests/tables/README.md.
+table: 27-missed-front-app-event-on-a-running-row
+about: The event for a switch to chrome is lost: the next safety check closes the row of code and opens chrome.
+tolerance_ms: 0
+vs_2x: A14: 2.x does not repair a running row; not comparable
+# core starts at local 2026-12-12 10:00:00
+start_mono: 100000000
+start_wall: 1797066000000
+start_off: 60
+# the core stops at local 2026-12-12 10:20:00
+until_mono: 101200000
+timer: on
+events:
+# 2.x does not repair this: the wrong app is credited until the next switch (AppUsageTracker.cs, only a missing row is made,:337-341).
+# Pulse 3: a check that shows another app than the open row closes the row and opens the new one at the time of the check.
+# The checks come every 5 s from the start (10:00:05, 10:00:10,...). The switch is at 10:10:02, so the check at 10:10:05 repairs it.
+# The screen time is the same as in 2.x (no row change); the 3 s on the wrong app are the cost of the 5 s check (A13).
+# local time of this line: 2026-12-12 10:00:00 (offset +60 min)
+at 100000000 wall 1797066000000 off 60 front code "Visual Studio Code"
+# the switch happens, but its event is lost
+# local time of this line: 2026-12-12 10:10:02 (offset +60 min)
+at 100602000 wall 1797066602000 off 60 front chrome "Google Chrome"  !lost
+expect:
+screen 2026-12-12 1200
+screen_row 2026-12-12T10:00:00+01:00 2026-12-12T10:20:00+01:00
+app_row code 2026-12-12T10:00:00+01:00 2026-12-12T10:10:05+01:00
+app_row chrome 2026-12-12T10:10:05+01:00 2026-12-12T10:20:00+01:00
+app_secs 2026-12-12 code 605
+app_secs 2026-12-12 chrome 595

@@ -1,0 +1,24 @@
+#!/bin/sh
+# Stop the programs of Pulse before the files go. The names are exact (-x): no other program is touched.
+set -u
+case "${1:-}" in
+    remove|upgrade|deconfigure|0) ;;
+    *) exit 0 ;;
+esac
+# A removal switches the full version off first (the units), so `Restart=always` cannot start the service
+# again after the programs are stopped. An upgrade keeps it on. The data stays.
+case "${1:-}" in
+    remove|deconfigure) [ -x /opt/pulse/pulse-full ] && /opt/pulse/pulse-full package-remove || true ;;
+esac
+# An upgrade stops the programs: note who had Pulse running in user mode, the postinst starts it again for them (pulse-restart).
+[ "${1:-}" = upgrade ] && [ -x /opt/pulse/pulse-restart ] && /opt/pulse/pulse-restart save || true
+for p in pulse-shell pulse-helper pulse-service pulse-app; do
+    pkill -x "$p" 2>/dev/null || true
+done
+# A removal, after the service has stopped, (not an upgrade) takes the lock files away. It ends with code 0 whatever happens.
+case "${1:-}" in
+    remove|deconfigure)
+        # The helper keeps a lock file for each user (pulse3-helper-<uid>.lock) and does not remove it on exit. Take it away after the stop.
+        rm -f /tmp/pulse3-helper-*.lock /run/user/*/pulse3-helper-*.lock 2>/dev/null || true ;;
+esac
+exit 0

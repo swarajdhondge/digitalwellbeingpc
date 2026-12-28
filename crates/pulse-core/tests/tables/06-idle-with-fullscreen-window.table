@@ -1,0 +1,35 @@
+# Counting table (format version 1). Read tests/tables/README.md.
+table: 06-idle-with-fullscreen-window
+about: Idle past 300 s with a full-screen window in front: everything counts until the window leaves full screen.
+tolerance_ms: 0
+vs_2x: A1 to A3 for the notice and the return; 2.x reads the full-screen state at each tick (see the report: a full-screen change with no front app event)
+# core starts at local 2026-12-12 09:00:00
+start_mono: 100000000
+start_wall: 1797062400000
+start_off: 60
+# the core stops at local 2026-12-12 09:30:00
+until_mono: 101800000
+timer: on
+events:
+# Old rules: IsFullscreenAppActive is "passive" for screen time and "consuming" for app time (ActivityDetector.cs:60-97,:108-111).
+# The system part sends a front app event when the full-screen flag changes (the flag is part of the event).
+# local time of this line: 2026-12-12 09:00:00 (offset +60 min)
+at 100000000 wall 1797062400000 off 60 front code "Visual Studio Code" fullscreen
+# local time of this line: 2026-12-12 09:00:00 (offset +60 min)
+at 100000000 wall 1797062400000 off 60 input
+# the window leaves full screen
+# local time of this line: 2026-12-12 09:20:00 (offset +60 min)
+at 101200000 wall 1797063600000 off 60 front code "Visual Studio Code"
+# the user returns
+# local time of this line: 2026-12-12 09:25:00 (offset +60 min)
+at 101500000 wall 1797063900000 off 60 input
+# the user keeps working
+# local time of this line: 2026-12-12 09:28:00 (offset +60 min)
+at 101680000 wall 1797064080000 off 60 input
+expect:
+screen 2026-12-12 1500
+screen_row 2026-12-12T09:00:00+01:00 2026-12-12T09:20:00+01:00
+screen_row 2026-12-12T09:25:00+01:00 2026-12-12T09:30:00+01:00
+app_row code 2026-12-12T09:00:00+01:00 2026-12-12T09:20:00+01:00
+app_row code 2026-12-12T09:25:00+01:00 2026-12-12T09:30:00+01:00
+app_secs 2026-12-12 code 1500

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-door"
+description = "Enables the door command without any pre-configured scope."
+commands.allow = ["door"]
+
+[[permission]]
+identifier = "deny-door"
+description = "Denies the door command without any pre-configured scope."
+commands.deny = ["door"]

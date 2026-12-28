@@ -1,0 +1,80 @@
+#!/bin/sh
+# Switch the full version of Pulse on or off on this PC. Run it with sudo (root only).
+#   pulse-full on                    install the service (system unit) and the helper (user unit for every user), start both
+#   pulse-full off [--without-carry] the way back to the light version: stop and remove the units; the data of the PC stays
+#   pulse-full purge                 off, and then remove the data of the PC ("remove everything")
+#   pulse-full status
+#   pulse-full package-install      for the package script after install: switches on only when /etc/pulse/install-mode says "full"
+#   pulse-full package-remove       for the package script before remove: same as off, the data stays
+# Programs are in /opt/pulse (root owned, nobody else may write them). Data is in /var/opt/pulse (made by the service).
+set -u
+PROG="${PULSE_PROGRAM_DIR:-/opt/pulse}"
+UNIT_DIR="${PULSE_UNIT_DIR:-/etc/systemd/system}"
+USER_UNIT_DIR="${PULSE_USER_UNIT_DIR:-/etc/systemd/user}"
+DATA="${PULSE_SYSTEM_DATA:-/var/opt/pulse}"
+MODE_FILE="${PULSE_MODE_FILE:-/etc/pulse/install-mode}"
+SRC="$(cd "$(dirname "$0")" && pwd)"
+
+die() { echo "pulse-full: $*" >&2; exit 1; }
+[ "$(id -u)" = 0 ] || die "this needs admin rights: run it with sudo."
+
+closed() { # the program folder must be closed: root owns it, nobody else may write
+    for p in "$PROG" "$PROG/pulse-service" "$PROG/pulse-helper"; do
+        [ -e "$p" ] || die "$p is missing"
+        [ "$(stat -c %u "$p")" = 0 ] || die "$p is not owned by root"
+        [ "$(stat -c %A "$p" | cut -c6,9)" = "--" ] || die "$p can be written by another user than root"
+    done
+}
+
+on() {
+    command -v systemctl >/dev/null 2>&1 || die "systemd is needed for the full version of Pulse."
+    closed
+    install -d -m 0755 "$UNIT_DIR" "$USER_UNIT_DIR/default.target.wants"
+    # Units are copied from the package folder, never linked: the file of the unit belongs to root.
+    unitsrc="$PROG"; [ -f "$unitsrc/pulse.service" ] || unitsrc="$SRC"
+    install -m 0644 -o root -g root "$unitsrc/pulse.service" "$UNIT_DIR/pulse.service"
+    install -m 0644 -o root -g root "$unitsrc/pulse-helper.service" "$USER_UNIT_DIR/pulse-helper.service"
+    # `systemctl --global enable` starts the helper at the first sign-in of every user.
+    systemctl daemon-reload
+    systemctl --global enable pulse-helper.service >/dev/null 2>&1 || ln -sf ../pulse-helper.service "$USER_UNIT_DIR/default.target.wants/pulse-helper.service"
+    # The unit has ReadWritePaths=/var/opt/pulse: systemd cannot start the service (status 226/NAMESPACE) when the folder is missing.
+    install -d -m 0711 -o root -g root "$DATA"
+    systemctl enable pulse.service >/dev/null 2>&1 || die "the service could not be enabled"
+    systemctl restart pulse.service || die "the service did not start: see 'journalctl -u pulse'"
+    # A user who is signed in now gets the helper at once; the others get it at the first sign-in.
+    for u in $(loginctl list-users --no-legend 2>/dev/null | awk '{print $1}'); do
+        systemctl --machine="$(id -nu "$u" 2>/dev/null)@.host" --user start pulse-helper.service >/dev/null 2>&1 || true
+    done
+    echo "Pulse full version is on."
+}
+
+off() {
+    carry=1; [ "${1:-}" = "--without-carry" ] && carry=0
+    if [ "$carry" = 1 ]; then
+        # Every day total of each person is carried into that person's light file and compared before anything is removed
+        # (builds the converter, data-format 6.7 in the other direction). Until it exists, a switch back is refused.
+        if [ -x "$PROG/pulse-carry-to-light" ]; then
+            "$PROG/pulse-carry-to-light" || die "the day totals could not be carried to the light version: nothing was changed"
+        else
+            die "the carry of your day totals to the light version is not installed: nothing was changed (use --without-carry to switch off without it; the data of the PC stays)"
+        fi
+    fi
+    systemctl disable --now pulse.service >/dev/null 2>&1
+    systemctl --global disable pulse-helper.service >/dev/null 2>&1
+    rm -f "$USER_UNIT_DIR/default.target.wants/pulse-helper.service" "$UNIT_DIR/pulse.service" "$USER_UNIT_DIR/pulse-helper.service"
+    for u in $(loginctl list-users --no-legend 2>/dev/null | awk '{print $1}'); do
+        systemctl --machine="$(id -nu "$u" 2>/dev/null)@.host" --user stop pulse-helper.service >/dev/null 2>&1 || true
+    done
+    systemctl daemon-reload
+    echo "Pulse full version is off. The data of this PC in $DATA stays until you remove it."
+}
+
+case "${1:-}" in
+    on) on ;;
+    off) shift; off "$@" ;;
+    purge) off --without-carry; rm -rf "$DATA" ;;
+    status) systemctl is-active pulse.service; systemctl is-enabled pulse.service ;;
+    package-install) [ "$(cat "$MODE_FILE" 2>/dev/null)" = full ] && on || echo "Pulse light version. Run 'sudo $PROG/pulse-full on' for the full version." ;;
+    package-remove) systemctl is-enabled pulse.service >/dev/null 2>&1 && off --without-carry; exit 0 ;;
+    *) echo "usage: pulse-full on | off [--without-carry] | purge | status" >&2; exit 2 ;;
+esac

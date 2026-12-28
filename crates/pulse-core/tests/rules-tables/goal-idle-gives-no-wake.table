@@ -1,0 +1,16 @@
+# Rules table (format version 1). Read tests/rules-tables/README.md.
+table: goal-idle-gives-no-wake
+about: The user goes idle before the goal: screen time stops, so the engine holds no wake and nothing fires.
+vs_2x: Not comparable in moments: 2.x polls every 60 s; here the engine drops its wake at the idle notice (plan P6).
+start_mono: 1036000000
+start_wall: 1797066000000
+start_off: 60
+until_mono: 1043200000
+# The idle notice comes at 10:05:00 (300 s after the only input). Screen time is 5 minutes and does not grow.
+events:
+call 1036000000 goal.set minutes=60
+at 1036000000 wall 1797066000000 off 60 front code "Visual Studio Code"
+at 1036000000 wall 1797066000000 off 60 input
+expect:
+save goal_last_reminder none
+wakes 0

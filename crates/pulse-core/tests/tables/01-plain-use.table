@@ -1,0 +1,31 @@
+# Counting table (format version 1). Read tests/tables/README.md.
+table: 01-plain-use
+about: Plain use: three stretches of two apps over 30 minutes, no idle.
+tolerance_ms: 0
+vs_2x: same numbers; the screen total of 2.x is up to 1 s lower at the stop (the last tick)
+# core starts at local 2026-12-12 09:00:00
+start_mono: 100000000
+start_wall: 1797062400000
+start_off: 60
+# the core stops at local 2026-12-12 09:30:00
+until_mono: 101800000
+timer: on
+events:
+# Old rules: screen time counts every second in state Active (ScreenTimeTracker.cs CheckActivity, Accumulate).
+# App time: one row per stretch in front, each focus change ends one and starts the next (AppUsageTracker.OnAppChanged).
+# Old tests: Start_Accumulates_Time; AppUsageTracker_Rollover_CutsAtExactMidnight (rows are exact, no 30 s merge).
+# the app is in front when the core starts (history: the core asks for it at start)
+# local time of this line: 2026-12-12 09:00:00 (offset +60 min)
+at 100000000 wall 1797062400000 off 60 front code "Visual Studio Code"
+# local time of this line: 2026-12-12 09:10:00 (offset +60 min)
+at 100600000 wall 1797063000000 off 60 front chrome "Google Chrome"
+# local time of this line: 2026-12-12 09:25:00 (offset +60 min)
+at 101500000 wall 1797063900000 off 60 front code "Visual Studio Code"
+expect:
+screen 2026-12-12 1800
+screen_row 2026-12-12T09:00:00+01:00 2026-12-12T09:30:00+01:00
+app_row code 2026-12-12T09:00:00+01:00 2026-12-12T09:10:00+01:00
+app_row chrome 2026-12-12T09:10:00+01:00 2026-12-12T09:25:00+01:00
+app_row code 2026-12-12T09:25:00+01:00 2026-12-12T09:30:00+01:00
+app_secs 2026-12-12 code 900
+app_secs 2026-12-12 chrome 900

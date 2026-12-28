@@ -1,0 +1,15 @@
+# Insights table (format version 1). Read tests/insights-tables/README.md.
+table: goal-streak
+about: A goal of 240 minutes passed on 3 days in a row gives the time limit insight for the app with the most time.
+monday: 20794
+events:
+goal 240
+name alpha Alpha
+day 0..2 screen=250m
+day 3 screen=100m
+day 4..6 screen=300m
+app 0..6 alpha 120m
+expect:
+finding goal_streak minutes=240 days=3
+# 840 minutes over 7 days with data is 120 a day; 75 % is 90.
+plan time_limit app=alpha daily_minutes=90

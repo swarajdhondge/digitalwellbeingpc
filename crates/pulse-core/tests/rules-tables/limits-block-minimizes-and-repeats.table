@@ -1,0 +1,22 @@
+# Rules table (format version 1). Read tests/rules-tables/README.md.
+table: limits-block-minimizes-and-repeats
+about: Limit 5 minutes, Block: the app is minimized and the alert shows; the helper says that minimize failed; the app is never minimized again, the alert repeats every 30 s while the app stays in front.
+vs_2x: A5: 2.x acts at a 30 s check. The failed-to-minimize set (AL:22,115) and the 30 s repeat are kept; Pulse 3 sets the repeat as the due moment last action + 30 s.
+start_mono: 1036000000
+start_wall: 1797066000000
+start_off: 60
+until_mono: 1036380000
+# Old rule: Block asks to minimize and shows Notify_AppLimitMinimized; a failed minimize puts the app in the failed set (AppLimitService.cs:111-116).
+events:
+call 1036000000 limit.put app=discord minutes=5 enforce=block remind=15
+at 1036000000 wall 1797066000000 off 60 front discord "Discord"
+repeat 1036000000 1036380000 240000 input
+call 1036301000 minimize.failed app=discord
+expect:
+minimize 2026-12-12T10:05:00+01:00 discord
+alert 2026-12-12T10:05:00+01:00 limit Notify_AppLimitMinimized limits toast app=Discord
+clear 2026-12-12T10:05:30+01:00 limit replaced
+alert 2026-12-12T10:05:30+01:00 limit Notify_AppLimitMinimized limits toast app=Discord
+clear 2026-12-12T10:06:00+01:00 limit replaced
+alert 2026-12-12T10:06:00+01:00 limit Notify_AppLimitMinimized limits toast app=Discord
+old_window alert limit 2026-12-12T10:05:00+01:00 2026-12-12T10:05:30+01:00

@@ -1,0 +1,45 @@
+[package]
+name = "pulse-sys-windows"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+pulse-sys = { path = "../pulse-sys" }
+pulse-types = { path = "../pulse-types" }
+# The name rules of 2.x (normalized app key, known apps, device kind) are shared with the reports and the rules.
+pulse-core = { path = "../pulse-core" }
+# The words of the tray menu: the same 14 languages as every face.
+pulse-texts = { path = "../pulse-texts" }
+
+# Raw C bindings only. One feature per module of the calls used. No `windows` crate: the COM
+# and WinRT interfaces of Core Audio and of the toast are declared by hand in src/win/audio.rs and toast.rs.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_Security",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Com",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_Diagnostics_Debug",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Power",
+    "Win32_System_ProcessStatus",
+    "Win32_System_Registry",
+    "Win32_System_RemoteDesktop",
+    "Win32_System_Shutdown",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_System_Time",
+    "Win32_System_WindowsProgramming",
+    "Win32_UI_Accessibility",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Magnification",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }

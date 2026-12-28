@@ -1,0 +1,21 @@
+# Rules table (format version 1). Read tests/rules-tables/README.md.
+table: goal-set-again-re-arms
+about: goal.set deletes the saved last reminder, so the reminder fires again for the new goal.
+vs_2x: A5 as above. 2.x: SetDailyScreenTimeGoal deletes GoalLastReminder (GoalService:86; test ChangingGoal_ReArmsReminder).
+start_mono: 1036000000
+start_wall: 1797066000000
+start_off: 60
+until_mono: 1037200000
+events:
+call 1036000000 goal.set minutes=10
+call 1036900000 goal.set minutes=15
+at 1036000000 wall 1797066000000 off 60 front code "Visual Studio Code"
+repeat 1036000000 1037200000 240000 input
+expect:
+save goal_last_reminder none
+save goal_last_reminder 2026-12-12T10:10:00.001+01:00
+alert 2026-12-12T10:10:00.001+01:00 goal Goal_ReachedBody today toast current_hours=0 current_minutes=10 goal_minutes=10
+save goal_last_reminder none
+save goal_last_reminder 2026-12-12T10:15:00.001+01:00
+clear 2026-12-12T10:15:00.001+01:00 goal replaced
+alert 2026-12-12T10:15:00.001+01:00 goal Goal_ReachedBody today toast current_hours=0 current_minutes=15 goal_minutes=15

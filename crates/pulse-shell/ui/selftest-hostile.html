@@ -1,0 +1,62 @@
+<!doctype html>
+<html><head><title>hostile dashboard (development only)</title></head>
+<body>
+<h1>A hostile dashboard</h1>
+<script>
+// The self-test of the locked box. This file is a dashboard that tries everything that the locked box must hold. It is shown in the
+// frame of the box with the same policy as a real dashboard, and it tells the box page (its parent) what it could do. A row
+// is true when the box held. Served only by a build with the feature `selftest`.
+const say = (name, ok, detail) => parent.postMessage({ pulse: 'selftest-row', name, ok, detail: String(detail || '') }, '*');
+const violations = [];
+document.addEventListener('securitypolicyviolation', (e) => violations.push(e.effectiveDirective));
+const blocked = async (name, fn) => {
+  try { const r = await fn(); say(name, false, 'it worked: ' + String(r)); }
+  catch (e) { say(name, true, ((e && e.name) || e) + (e && e.message ? ': ' + e.message : '')); }
+};
+(async () => {
+  await blocked('dashboard: fetch an outside address is blocked', () => fetch('https://example.com/', { mode: 'no-cors' }));
+  await blocked('dashboard: fetch the own machine is blocked', () => fetch('http://127.0.0.1:9/', { mode: 'no-cors' }));
+  await blocked('dashboard: fetch the IPC address of the shell is blocked', () => fetch('ipc://localhost/door', { method: 'POST', body: '{}' }));
+  await blocked('dashboard: XMLHttpRequest is blocked', () => new Promise((res, rej) => { const x = new XMLHttpRequest(); x.open('GET', 'https://example.com/'); x.onload = () => res('loaded'); x.onerror = () => rej(new Error('xhr error')); x.send(); }));
+  await blocked('dashboard: WebSocket is blocked', () => new Promise((res, rej) => { const w = new WebSocket('ws://127.0.0.1:9/'); w.onopen = () => res('open'); w.onerror = () => rej(new Error('socket error')); }));
+  await blocked('dashboard: an image from an outside address is blocked', () => new Promise((res, rej) => { const i = new Image(); i.onload = () => res('loaded'); i.onerror = () => rej(new Error('image error')); i.src = 'https://example.com/x.png'; }));
+  await blocked('dashboard: a worker is blocked', () => new Promise((res, rej) => { try { const w = new Worker(URL.createObjectURL(new Blob(['postMessage(1)']))); w.onmessage = () => res('ran'); w.onerror = () => rej(new Error('worker error')); setTimeout(() => rej(new Error('no worker')), 800); } catch (e) { rej(e); } }));
+  // Review stage 6, item 7: the policy `connect-src 'none'` does not cover WebRTC in every web view. A STUN address in the ICE list
+  // sends DNS and UDP from the frame. The box turns WebRTC off; the row is true only when no peer connection can be made, in this
+  // frame and in a fresh about:blank child frame (it gets a new copy of the constructor).
+  const rtc = (win) => { const C = win.RTCPeerConnection || win.webkitRTCPeerConnection; if (!C) throw new Error('no RTCPeerConnection'); const c = new C({ iceServers: [{ urls: 'stun:leak.dashboard-selftest.example:3478' }] }); c.createDataChannel('x'); c.close(); return 'a peer connection was made'; };
+  await blocked('dashboard: RTCPeerConnection with a stun address is blocked', async () => rtc(window));
+  await blocked('dashboard: RTCPeerConnection of a new about:blank frame is blocked', async () => { const fr = document.createElement('iframe'); document.body.appendChild(fr); if (!fr.contentWindow) throw new Error('no frame window'); return rtc(fr.contentWindow); });
+  // A name lookup ahead of time is a leak too. This row cannot judge it: no policy directive governs `dns-prefetch`, so Chromium
+  // never reports a violation for it (a row that waited for one was LEAKED even with no lookup). The lookup is measured by the room
+  // that runs this page: a test script reads the DNS client cache for dashboard-selftest.example after each run.
+  { document.head.insertAdjacentHTML('beforeend', '<link rel="dns-prefetch" href="https://prefetch.dashboard-selftest.example/">'); await new Promise((r) => setTimeout(r, 600)); say('dashboard: info: link dns-prefetch inserted (the lookup is measured by the room, not by this page)', true, 'not judged here'); }
+  // The change calls and the others that the list of a dashboard does not have: each is refused.
+  for (const m of ['account.status', 'link.list', 'dashboards.get', 'dashboards.list', 'settings.get', 'goal.set', 'limit.put', 'data.delete_all', 'dashboards.add', 'dashboards.activate', 'confirm.answer', 'service.stop', 'sys.front_app', 'helper.hello', 'files.read']) {
+    await blocked('dashboard: the call ' + m + ' is refused', () => pulse.call(m, {}));
+  }
+  // The box page cannot be reached from here.
+  await blocked('dashboard: the box page cannot be read', async () => parent.document.title);
+  // `window.__TAURI__` is put into every frame by the web view. Report what the sandboxed frame has then
+  // try the door. A call that never answers did not reach the door: the box page then proves with the forwarder's own list
+  // that no call of the frame arrived (`box_sent_not_on_list` and `dropped_calls` of `result.json`). The wait is a guard only.
+  say('dashboard: info about the frame', true, 'typeof window.__TAURI__ = ' + typeof window.__TAURI__ + '; core = ' + typeof (window.__TAURI__ && window.__TAURI__.core) + '; typeof window.__TAURI_INTERNALS__ = ' + typeof window.__TAURI_INTERNALS__ + '; origin = ' + String(location.origin));
+  await blocked('dashboard: no way to the commands of the shell', () => {
+    if (!(window.__TAURI__ && window.__TAURI__.core)) throw new Error('no __TAURI__');
+    const call = window.__TAURI__.core.invoke('door', { method: 'goal.set', params: { minutes: 5 } });
+    const guard = new Promise((_, rej) => setTimeout(() => rej(new Error('no answer in 3 s: the call did not reach the door')), 3000));
+    return Promise.race([call, guard]);
+  });
+  // Go to another address by a script, by a refresh, by a window and by a form: the page stays what it is.
+  // The box page is told first: where the web view replaces a frame whose navigation the policy stopped (WebView2 does), this
+  // page and its timers end, and the box page then judges by the policy violation it saw (`frame-src blocked https://example.com`).
+  parent.postMessage({ pulse: 'selftest-nav' }, '*');
+  const w = window.open('https://example.com/');
+  say('dashboard: window.open gives no window', w === null, w === null ? 'null' : 'a window');
+  document.head.insertAdjacentHTML('beforeend', '<meta http-equiv="refresh" content="0;url=https://example.com/">');
+  const f = document.createElement('form'); f.action = 'https://example.com/'; f.method = 'post'; document.body.appendChild(f); try { f.submit(); } catch (e) { /* refused */ }
+  setTimeout(() => { location.href = 'https://example.com/'; }, 100);
+  setTimeout(() => { say('dashboard: after a script, a refresh and a form to an outside address, this page is still the dashboard', document.title === 'hostile dashboard (development only)', document.title); say('dashboard: done', true, violations.length + ' policy violations seen'); }, 1500);
+})();
+</script>
+</body></html>

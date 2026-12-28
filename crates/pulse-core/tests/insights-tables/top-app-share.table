@@ -1,0 +1,14 @@
+# Insights table (format version 1). Read tests/insights-tables/README.md.
+table: top-app-share
+about: One app with 450 of 750 minutes (60 %) gives the time limit insight at 75 % of its average a day.
+monday: 20794
+events:
+name alpha Alpha
+name beta Beta
+day 0..4 screen=300m
+app 0..4 alpha 90m
+app 0..4 beta 60m
+expect:
+finding top_app_share app=Alpha percent=60 hours=8
+# 90 minutes a day; 75 % is 67; cut down to a multiple of 5 it is 65.
+plan time_limit app=alpha daily_minutes=65

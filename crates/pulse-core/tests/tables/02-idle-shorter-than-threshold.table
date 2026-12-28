@@ -1,0 +1,28 @@
+# Counting table (format version 1). Read tests/tables/README.md.
+table: 02-idle-shorter-than-threshold
+about: The user is idle for 299 s at most each time: idle never passes 300 s, so everything counts.
+tolerance_ms: 0
+vs_2x: same numbers; the screen total of 2.x is up to 1 s lower at the stop
+# core starts at local 2026-12-12 09:00:00
+start_mono: 100000000
+start_wall: 1797062400000
+start_off: 60
+# the core stops at local 2026-12-12 09:12:00
+until_mono: 100720000
+timer: on
+events:
+# Old rule: idle counts only when idleTime > 300 s (ScreenTimeTracker.cs:241, AppUsageTracker.cs:297, both strict).
+# Input at 09:04:59 is 299 s after the input at 09:00:00: the notice for 300 s would come at 09:05:00, so it never comes.
+# local time of this line: 2026-12-12 09:00:00 (offset +60 min)
+at 100000000 wall 1797062400000 off 60 front code "Visual Studio Code"
+# local time of this line: 2026-12-12 09:00:00 (offset +60 min)
+at 100000000 wall 1797062400000 off 60 input
+# local time of this line: 2026-12-12 09:04:59 (offset +60 min)
+at 100299000 wall 1797062699000 off 60 input
+# local time of this line: 2026-12-12 09:09:58 (offset +60 min)
+at 100598000 wall 1797062998000 off 60 input
+expect:
+screen 2026-12-12 720
+screen_row 2026-12-12T09:00:00+01:00 2026-12-12T09:12:00+01:00
+app_row code 2026-12-12T09:00:00+01:00 2026-12-12T09:12:00+01:00
+app_secs 2026-12-12 code 720

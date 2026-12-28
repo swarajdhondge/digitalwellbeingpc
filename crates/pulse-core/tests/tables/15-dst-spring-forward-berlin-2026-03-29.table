@@ -1,0 +1,45 @@
+# Counting table (format version 1). Read tests/tables/README.md.
+table: 15-dst-spring-forward-berlin-2026-03-29
+about: Berlin, 2026-03-29: at 02:00 +01:00 the clocks go to 03:00 +02:00. The day has 23 hours.
+tolerance_ms: 0
+vs_2x: A4 and A9: 2.x counts the clock change as a tick gap; compare the day total only
+# core starts at local 2026-03-29 01:30:00
+start_mono: 100000000
+start_wall: 1774744200000
+start_off: 60
+# the core stops at local 2026-03-29 03:30:00 +02:00
+until_mono: 103600000
+timer: on
+events:
+# Rule: data-format 4.5 (offset change closes the rows) and the Stage 1 test named there: the two daylight saving days of Berlin 2026.
+# The core never computes an offset. The service gives the offset of the PC for each moment; in this table it is the off field of the
+# line that is nearest before it. The "input" line at 01:00 UTC puts the new offset in place (the fake system part knows offsets only from
+# its lines). Old: 2.x stores local time with no zone and counts a tick gap over 60 s as 1 s (A9), so it has no exact old number here;
+# the number is the elapsed time: 1800 s before the change, 1800 s after it, 3600 s in the day.
+# local time of this line: 2026-03-29 01:30:00 (offset +60 min)
+at 100000000 wall 1774744200000 off 60 front code "Visual Studio Code"
+# 01:00 UTC: the clocks are now 03:00 +02:00
+# local time of this line: 2026-03-29 03:00:00 (offset +120 min)
+at 101800000 wall 1774746000000 off 120 input
+# the user keeps working: no gap of 300 s
+# local time of this line: 2026-03-29 03:04:00 (offset +120 min)
+at 102040000 wall 1774746240000 off 120 input
+# local time of this line: 2026-03-29 03:08:00 (offset +120 min)
+at 102280000 wall 1774746480000 off 120 input
+# local time of this line: 2026-03-29 03:12:00 (offset +120 min)
+at 102520000 wall 1774746720000 off 120 input
+# local time of this line: 2026-03-29 03:16:00 (offset +120 min)
+at 102760000 wall 1774746960000 off 120 input
+# local time of this line: 2026-03-29 03:20:00 (offset +120 min)
+at 103000000 wall 1774747200000 off 120 input
+# local time of this line: 2026-03-29 03:24:00 (offset +120 min)
+at 103240000 wall 1774747440000 off 120 input
+# local time of this line: 2026-03-29 03:28:00 (offset +120 min)
+at 103480000 wall 1774747680000 off 120 input
+expect:
+screen 2026-03-29 3600
+screen_row 2026-03-29T01:30:00+01:00 2026-03-29T02:00:00+01:00 clock
+screen_row 2026-03-29T03:00:00+02:00 2026-03-29T03:30:00+02:00
+app_row code 2026-03-29T01:30:00+01:00 2026-03-29T02:00:00+01:00 clock
+app_row code 2026-03-29T03:00:00+02:00 2026-03-29T03:30:00+02:00
+app_secs 2026-03-29 code 3600

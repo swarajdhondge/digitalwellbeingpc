@@ -1,0 +1,47 @@
+# Rules table (format version 1). Read tests/rules-tables/README.md.
+table: winddown-clock-set-back-26-hours
+about: Wind-down 21:00 to 07:00: the notice comes at 21:00, then the clock is set back 26 hours at 21:15, then the window starts again at 21:00 of the earlier day (R4 finding 11).
+vs_2x: A5 for the notice. 2.x keeps the time of the last notice as a wall-clock `DateTime.Now` and sends no notice less than 60 minutes after it (WindDownService:281-293). After the clock is set back that difference is negative, so 2.x shows no notice until the old time is reached again (read from the code, not proven). Pulse 3 uses the wall clock for the throttle too (R4 finding 11), so after the clock goes back the notice at 21:00 of the earlier day does not come, the cue does.
+start_mono: 1075000000
+start_wall: 1797105000000
+start_off: 60
+until_mono: 1083600000
+events:
+call 1075000000 winddown.set enabled=1
+at 1075000000 wall 1797105000000 off 60 front code "Visual Studio Code"
+repeat 1075000000 1076400000 240000 input
+at 1076500000 wall 1797106500000 off 60 clockjump 1797012900000
+at 1076640000 wall 1797013040000 off 60 input
+at 1076880000 wall 1797013280000 off 60 input
+at 1077120000 wall 1797013520000 off 60 input
+at 1077360000 wall 1797013760000 off 60 input
+at 1077600000 wall 1797014000000 off 60 input
+at 1077840000 wall 1797014240000 off 60 input
+at 1078080000 wall 1797014480000 off 60 input
+at 1078320000 wall 1797014720000 off 60 input
+at 1078560000 wall 1797014960000 off 60 input
+at 1078800000 wall 1797015200000 off 60 input
+at 1079040000 wall 1797015440000 off 60 input
+at 1079280000 wall 1797015680000 off 60 input
+at 1079520000 wall 1797015920000 off 60 input
+at 1079760000 wall 1797016160000 off 60 input
+at 1080000000 wall 1797016400000 off 60 input
+at 1080240000 wall 1797016640000 off 60 input
+at 1080480000 wall 1797016880000 off 60 input
+at 1080720000 wall 1797017120000 off 60 input
+at 1080960000 wall 1797017360000 off 60 input
+at 1081200000 wall 1797017600000 off 60 input
+at 1081440000 wall 1797017840000 off 60 input
+at 1081680000 wall 1797018080000 off 60 input
+at 1081920000 wall 1797018320000 off 60 input
+at 1082160000 wall 1797018560000 off 60 input
+at 1082400000 wall 1797018800000 off 60 input
+at 1082640000 wall 1797019040000 off 60 input
+at 1082880000 wall 1797019280000 off 60 input
+at 1083120000 wall 1797019520000 off 60 input
+at 1083360000 wall 1797019760000 off 60 input
+at 1083600000 wall 1797020000000 off 60 input
+expect:
+alert 2026-12-12T21:00:00+01:00 winddown WindDown_NotifyBody settings toast summary_hours=0 summary_minutes=10
+clear 2026-12-11T19:15:00+01:00 winddown rule_ended
+alert 2026-12-11T21:00:00+01:00 winddown WindDown_NotifyBody settings silent summary_hours=1 summary_minutes=42

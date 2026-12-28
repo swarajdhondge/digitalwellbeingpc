@@ -1,0 +1,23 @@
+# Rules table (format version 1). Read tests/rules-tables/README.md.
+table: breaks-idle-resolves-a-pending-break
+about: A reminder waits unanswered; the user goes idle: the alert is cleared at the idle notice (issue #60).
+vs_2x: A6: 2.x clears it at the first 30 s check after the idle time passes 300 s (old_window); Pulse 3 clears at the notice. Test Evaluate_IdleWhilePending_ResolvesTheBreak.
+start_mono: 1036000000
+start_wall: 1797066000000
+start_off: 60
+until_mono: 1039000000
+# Last input 10:19:00, idle notice 10:24:00, back at 10:40:00: the next alert would be 11:00:00, after the end.
+events:
+call 1036000000 break.set enabled=1 interval=20
+at 1036000000 wall 1797066000000 off 60 front code "Visual Studio Code"
+at 1036000000 wall 1797066000000 off 60 input
+at 1036240000 wall 1797066240000 off 60 input
+at 1036480000 wall 1797066480000 off 60 input
+at 1036720000 wall 1797066720000 off 60 input
+at 1036960000 wall 1797066960000 off 60 input
+at 1037140000 wall 1797067140000 off 60 input
+repeat 1038400000 1039000000 240000 input
+expect:
+alert 2026-12-12T10:20:00+01:00 break Break_FollowRule break_overlay toast
+clear 2026-12-12T10:24:00+01:00 break rule_ended
+old_window clear break 2026-12-12T10:24:00+01:00 2026-12-12T10:24:30+01:00

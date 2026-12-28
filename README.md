@@ -1,4 +1,4 @@
-# Pulse: Digital Wellbeing for PC, Free Screen Time Tracker for Windows, Mac and Linux
+# Pulse: Digital Wellbeing for PC, Free and Open Source Screen Time Tracker for Windows, Mac and Linux
 
 _Android-style Digital Wellbeing for your PC: calm, private and 100% on-device._
 
@@ -8,7 +8,7 @@ _Android-style Digital Wellbeing for your PC: calm, private and 100% on-device._
 [![GitHub release](https://img.shields.io/github/v/release/swarajdhondge/digitalwellbeingpc?sort=date&display_name=tag&label=release)](https://github.com/swarajdhondge/digitalwellbeingpc/releases)
 [![Downloads](https://img.shields.io/github/downloads/swarajdhondge/digitalwellbeingpc/total)](https://github.com/swarajdhondge/digitalwellbeingpc/releases)
 
-**Pulse** brings the Android Digital Wellbeing experience to your laptop or PC: track your screen time, see which apps eat your hours, set app limits, run focus sessions and protect your hearing, in a calm interface. Now on Windows 10, Windows 11, macOS and Linux. No account, no cloud, no telemetry. Your data stays on your PC; the only network use is the update check, which asks GitHub for the latest release and sends nothing about you.
+**Pulse** brings the Android Digital Wellbeing experience to your laptop or PC: track your screen time, see which apps eat your hours, set app limits, run focus sessions and protect your hearing, in a calm interface. Now on Windows 10, Windows 11, macOS and Linux. Free and open source, with no account, no cloud and no telemetry. Your data stays on your PC; the only network use is the update check, which asks GitHub for the latest release and sends nothing about you.
 
 <p align="center">
   <img src=".github/demo/demo.gif" alt="Pulse demo: a quick tour of screen time, app usage, app limits, focus sessions and hearing on a Windows PC" width="800"/>
@@ -97,6 +97,10 @@ Answers to common questions are on the website: [FAQ](https://www.digitalwellbei
 
 ---
 
+## Source code
+
+Pulse is free and open source, under [GPL-3.0](LICENSE). It is written in Rust. To build it, see [BUILDING.md](BUILDING.md); to run the tests, see [TESTING.md](TESTING.md). Pulse 2.x (C# and .NET, Windows only) stays in the history of this repository and under the `v2.6.0` tag.
+
 Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) and the [issues](https://github.com/swarajdhondge/digitalwellbeingpc/issues).
 
-© 2026 Swaraj Dhondge. Pulse 3.0 is free to use, with no warranty. The code in this repository is Pulse 2.x, under [GPL-3.0](LICENSE). See [third-party notices](THIRD-PARTY-NOTICES.md), [privacy](PRIVACY.md) and [security](SECURITY.md).
+© 2026 Swaraj Dhondge. Pulse is free and open source software, under [GPL-3.0](LICENSE), with no warranty. See [third-party notices](THIRD-PARTY-NOTICES.md), [privacy](PRIVACY.md) and [security](SECURITY.md).

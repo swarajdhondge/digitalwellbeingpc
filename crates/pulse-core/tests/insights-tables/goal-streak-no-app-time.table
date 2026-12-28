@@ -1,0 +1,10 @@
+# Insights table (format version 1). Read tests/insights-tables/README.md.
+table: goal-streak-no-app-time
+about: With no app time in the week the goal insight keeps its sentence and has no action.
+monday: 20794
+events:
+goal 60
+day 0..3 screen=120m
+expect:
+finding goal_streak minutes=60 days=4
+plan no_action

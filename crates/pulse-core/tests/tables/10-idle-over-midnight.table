@@ -1,0 +1,38 @@
+# Counting table (format version 1). Read tests/tables/README.md.
+table: 10-idle-over-midnight
+about: The idle threshold passes one second before midnight: the idle gap is not credited to the new day.
+tolerance_ms: 0
+vs_2x: same numbers (test IdleThresholdBeforeMidnight_DoesNotCreditTheIdleGap); the return rows start up to 1 s later in 2.x (A2)
+# core starts at local 2026-12-12 23:59:00
+start_mono: 100000000
+start_wall: 1797116340000
+start_off: 60
+# the core stops at local 2026-12-13 00:20:00
+until_mono: 101260000
+timer: on
+events:
+# Old test IdleThresholdBeforeMidnight_DoesNotCreditTheIdleGap: the tick at 00:00:20 with idle 330 s credits the old day only up to
+# last input + 300 s (23:59:50) and nothing to the new day. Here the last input is 23:54:50, the notice comes at 23:59:50.
+# Then the user returns at 00:10:00; the new day counts from there.
+# last input before the idle: history, before the core starts
+# local time of this line: 2026-12-12 23:54:50 (offset +60 min)
+at 99750000 wall 1797116090000 off 60 input
+# local time of this line: 2026-12-12 23:59:00 (offset +60 min)
+at 100000000 wall 1797116340000 off 60 front code "Visual Studio Code"
+# the user returns
+# local time of this line: 2026-12-13 00:10:00 (offset +60 min)
+at 100660000 wall 1797117000000 off 60 input
+# the user keeps working: no gap of 300 s from here to the end
+# local time of this line: 2026-12-13 00:14:00 (offset +60 min)
+at 100900000 wall 1797117240000 off 60 input
+# local time of this line: 2026-12-13 00:18:00 (offset +60 min)
+at 101140000 wall 1797117480000 off 60 input
+expect:
+screen 2026-12-12 50
+screen 2026-12-13 600
+screen_row 2026-12-12T23:59:00+01:00 2026-12-12T23:59:50+01:00
+screen_row 2026-12-13T00:10:00+01:00 2026-12-13T00:20:00+01:00
+app_row code 2026-12-12T23:59:00+01:00 2026-12-12T23:59:50+01:00
+app_row code 2026-12-13T00:10:00+01:00 2026-12-13T00:20:00+01:00
+app_secs 2026-12-12 code 50
+app_secs 2026-12-13 code 600

@@ -1,0 +1,17 @@
+# Rules table (format version 1). Read tests/rules-tables/README.md.
+table: sound-session-weighted-average-and-silent-end
+about: Three loud samples, one quiet one, then a silent one: one row; the average volume is weighted; the silent sample ends the session.
+vs_2x: Same numbers as 2.x. 2.x also saves an empty row at each silent poll (not written here), and may split the row at 5 minutes (A7).
+start_mono: 1036000000
+start_wall: 1797066000000
+start_off: 60
+until_mono: 1036120000
+# SoundExposureManager: the session starts at the first sample (Clock at HandleVolumeChange); listening counts only above the peak gate; harmful is estimated SPL >= 75 (0.9 x 100 = 90; 0.3 x 100 = 30).
+events:
+at 1036010000 wall 1797066010000 off 60 sound 0.9 1 headphones
+at 1036020000 wall 1797066020000 off 60 sound 0.9 1 headphones
+at 1036030000 wall 1797066030000 off 60 sound 0.9 1 headphones
+at 1036040000 wall 1797066040000 off 60 sound 0.3 1 headphones
+at 1036050000 wall 1797066050000 off 60 sound 0.3 0 headphones
+expect:
+sound_row 2026-12-12T10:00:10+01:00 2026-12-12T10:00:50+01:00 listen_ms=40000 harm_ms=30000 avg=0.750 max_spl=90.0 harmful=1

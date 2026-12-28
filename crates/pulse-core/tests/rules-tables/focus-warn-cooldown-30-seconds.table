@@ -1,0 +1,23 @@
+# Rules table (format version 1). Read tests/rules-tables/README.md.
+table: focus-warn-cooldown-30-seconds
+about: A focus session in Warn mode with an entertainment app in front: warn at the start and every 30 s while it stays; the session ends at 25 minutes.
+vs_2x: 2.x looks every 2 s (the first warning up to 2 s later) and the session ends at the first 1 s tick after 25 minutes; Pulse 3 acts at the moments.
+start_mono: 1036000000
+start_wall: 1797066000000
+start_off: 60
+until_mono: 1037560000
+events:
+at 1035990000 wall 1797065990000 off 60 front discord "Discord"
+call 1036000000 category.set app=discord category=entertainment
+call 1036000000 focus.start minutes=25 enforce=warn
+at 1036070000 wall 1797066070000 off 60 front code "Visual Studio Code"
+expect:
+alert 2026-12-12T10:00:00+01:00 focus Notify_DistractingAppBody focus_overlay toast app=Discord time=25:00
+clear 2026-12-12T10:00:30+01:00 focus replaced
+alert 2026-12-12T10:00:30+01:00 focus Notify_DistractingAppBody focus_overlay toast app=Discord time=24:30
+clear 2026-12-12T10:01:00+01:00 focus replaced
+alert 2026-12-12T10:01:00+01:00 focus Notify_DistractingAppBody focus_overlay toast app=Discord time=24:00
+focus_row 2026-12-12T10:00:00+01:00 2026-12-12T10:25:00+01:00 planned=25 level=0 completed=1 warnings=3 overrides=0
+clear 2026-12-12T10:25:00+01:00 focus rule_ended
+cue 2026-12-12T10:25:00+01:00 focus_completed
+old_window alert focus 2026-12-12T10:00:00+01:00 2026-12-12T10:00:02+01:00

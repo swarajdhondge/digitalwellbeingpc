@@ -1,0 +1,39 @@
+# Counting table (format version 1). Read tests/tables/README.md.
+table: 29-restart-while-idle
+about: The service dies while the user is idle past 300 s and starts again: no time counts until input returns.
+tolerance_ms: 0
+vs_2x: not comparable: 2.x has no service restart
+# core starts at local 2026-12-12 09:00:00
+start_mono: 100000000
+start_wall: 1797062400000
+start_off: 60
+# the service dies at local 2026-12-12 09:10:00
+crash_mono: 100600000
+# a new service starts at local 2026-12-12 09:15:00
+restart_mono: 100900000
+restart_wall: 1797063300000
+restart_off: 60
+# the core stops at local 2026-12-12 09:24:00
+until_mono: 101440000
+timer: on
+events:
+# Old rules: none for a restart (2.x has no service; a restart of the app starts Active and the first tick sees the idle, ScreenTimeTracker.cs:241).
+# Plan decision on: after a restart the system part reports the idle state again (the fake sends every notice that is due when
+# the thresholds are registered again), so the core does not count an idle user as active. Here the user stopped at 09:00:00.
+# The notice at 09:05:00 closes the rows. The service dies at 09:10:00 and starts at 09:15:00: no row opens. Input at 09:20:00 opens rows.
+# local time of this line: 2026-12-12 09:00:00 (offset +60 min)
+at 100000000 wall 1797062400000 off 60 front code "Visual Studio Code"
+# local time of this line: 2026-12-12 09:00:00 (offset +60 min)
+at 100000000 wall 1797062400000 off 60 input
+# the user returns
+# local time of this line: 2026-12-12 09:20:00 (offset +60 min)
+at 101200000 wall 1797063600000 off 60 input
+# local time of this line: 2026-12-12 09:23:00 (offset +60 min)
+at 101380000 wall 1797063780000 off 60 input
+expect:
+screen 2026-12-12 540
+screen_row 2026-12-12T09:00:00+01:00 2026-12-12T09:05:00+01:00
+screen_row 2026-12-12T09:20:00+01:00 2026-12-12T09:24:00+01:00
+app_row code 2026-12-12T09:00:00+01:00 2026-12-12T09:05:00+01:00
+app_row code 2026-12-12T09:20:00+01:00 2026-12-12T09:24:00+01:00
+app_secs 2026-12-12 code 540

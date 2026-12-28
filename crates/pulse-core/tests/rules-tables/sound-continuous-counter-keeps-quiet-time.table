@@ -1,0 +1,16 @@
+# Rules table (format version 1). Read tests/rules-tables/README.md.
+table: sound-continuous-counter-keeps-quiet-time
+about: The continuous harmful time does not reset when the volume drops: 20 minutes loud, 10 minutes quiet, 10 minutes loud gives the alert at the end of the last part.
+vs_2x: Odd rule of 2.x kept (SoundExposureManager.cs:140-148): only session end, device change, midnight and a clock change reset it.
+start_mono: 1036000000
+start_wall: 1797066000000
+start_off: 60
+until_mono: 1038700000
+events:
+repeat 1036010000 1037200000 10000 sound 0.9 1 headphones
+repeat 1037210000 1037800000 10000 sound 0.2 1 headphones
+repeat 1037810000 1038400000 10000 sound 0.9 1 headphones
+at 1038410000 wall 1797068410000 off 60 sound 0.9 0 headphones
+expect:
+alert 2026-12-12T10:40:00+01:00 hearing Notify_HearingAlertBody sound toast
+sound_row 2026-12-12T10:00:10+01:00 2026-12-12T10:40:10+01:00 listen_ms=2400000 harm_ms=1800000 avg=0.725 max_spl=90.0 harmful=1

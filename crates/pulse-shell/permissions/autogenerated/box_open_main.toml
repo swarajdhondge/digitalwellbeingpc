@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-box-open-main"
+description = "Enables the box_open_main command without any pre-configured scope."
+commands.allow = ["box_open_main"]
+
+[[permission]]
+identifier = "deny-box-open-main"
+description = "Denies the box_open_main command without any pre-configured scope."
+commands.deny = ["box_open_main"]

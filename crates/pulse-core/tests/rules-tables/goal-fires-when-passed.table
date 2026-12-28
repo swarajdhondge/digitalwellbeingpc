@@ -1,0 +1,19 @@
+# Rules table (format version 1). Read tests/rules-tables/README.md.
+table: goal-fires-when-passed
+about: The goal of 60 minutes is passed after 60 minutes of use: the alert comes at the first millisecond over the goal.
+vs_2x: A5: 2.x checks every 60 s and fires at the first check after the goal is passed (old_window). Same text and click target.
+start_mono: 1036000000
+start_wall: 1797066000000
+start_off: 60
+until_mono: 1039900000
+# Old rule: GoalService.IsOverGoal is TotalMinutes > goal (strict); MainWindow.OnGoalCheckTick runs every 60 s (MW:380-406).
+# So the due moment is the first millisecond over 60 minutes.
+events:
+call 1036000000 goal.set minutes=60
+at 1036000000 wall 1797066000000 off 60 front code "Visual Studio Code"
+repeat 1036000000 1039900000 240000 input
+expect:
+save goal_last_reminder none
+save goal_last_reminder 2026-12-12T11:00:00.001+01:00
+alert 2026-12-12T11:00:00.001+01:00 goal Goal_ReachedBody today toast current_hours=1 current_minutes=0 goal_minutes=60
+old_window alert goal 2026-12-12T11:00:00.001+01:00 2026-12-12T11:01:00.001+01:00

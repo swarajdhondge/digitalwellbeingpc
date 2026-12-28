@@ -1,0 +1,33 @@
+[package]
+name = "pulse-sys-macos"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+pulse-sys = { path = "../pulse-sys" }
+pulse-types = { path = "../pulse-types" }
+# The display name rule of 2.x (`display_name`) for an app that gives no localized name.
+pulse-core = { path = "../pulse-core" }
+# The words of the menu bar menu.
+pulse-texts = { path = "../pulse-texts" }
+
+# The objc2 family, the same versions and features as the project notes The C calls of CoreGraphics, CoreFoundation
+# and the C library are declared by hand in src/mac/ffi.rs (no `libc` crate decision).
+[target.'cfg(target_os = "macos")'.dependencies]
+# The idle state machine (`idle::IdleWatch`) is pure code with no system call. It is shared, not copied.
+pulse-sys-windows = { path = "../pulse-sys-windows" }
+objc2 = "0.6.5"
+block2 = "0.6"
+objc2-foundation = { version = "0.3.2", default-features = false, features = [
+    "std", "block2", "NSObject", "NSString", "NSDictionary", "NSNotification", "NSRunLoop", "NSDate",
+    "NSOperation", "NSArray", "NSEnumerator", "NSValue", "NSURL", "NSDistributedNotificationCenter", "NSData", "NSGeometry",
+] }
+objc2-app-kit = { version = "0.3.2", default-features = false, features = [
+    "std", "NSWorkspace", "NSRunningApplication", "NSResponder", "NSApplication",
+    # The icon of an app (`mac/icon.rs`): the icon image drawn into a bitmap and written as a PNG.
+    "NSImage", "NSImageRep", "NSBitmapImageRep", "NSGraphicsContext", "NSGraphics", "NSColorSpace", "objc2-core-foundation",
+] }

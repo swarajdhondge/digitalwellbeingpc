@@ -1,0 +1,31 @@
+# Counting table (format version 1). Read tests/tables/README.md.
+table: 24-crash-then-start
+about: The service dies 47 s after the row opens; the next start closes the open rows at "last seen".
+tolerance_ms: 0
+vs_2x: A8: 2.x does not repair open rows; this table is not comparable with 2.x
+# core starts at local 2026-12-12 09:00:00
+start_mono: 100000000
+start_wall: 1797062400000
+start_off: 60
+# the service dies at local 2026-12-12 09:00:47
+crash_mono: 100047000
+# a new service starts at local 2026-12-12 09:05:00
+restart_mono: 100300000
+restart_wall: 1797062700000
+restart_off: 60
+# the core stops at local 2026-12-12 09:10:00
+until_mono: 100600000
+timer: on
+events:
+# Old rules: orphaned open rows are NOT recovered; up to 5 min of app and screen data is lost (tracking.md section 4).
+# Pulse 3 (data-format 4.3): "last seen" is noted every 10 s, so the rows end at 09:00:40 with the crash flag.
+# The loss is under 10 s, here 7 s. After the restart at 09:05:00 the front app is read again and counting goes on.
+# local time of this line: 2026-12-12 09:00:00 (offset +60 min)
+at 100000000 wall 1797062400000 off 60 front code "Visual Studio Code"
+expect:
+screen 2026-12-12 340
+screen_row 2026-12-12T09:00:00+01:00 2026-12-12T09:00:40+01:00 crash
+screen_row 2026-12-12T09:05:00+01:00 2026-12-12T09:10:00+01:00
+app_row code 2026-12-12T09:00:00+01:00 2026-12-12T09:00:40+01:00 crash
+app_row code 2026-12-12T09:05:00+01:00 2026-12-12T09:10:00+01:00
+app_secs 2026-12-12 code 340

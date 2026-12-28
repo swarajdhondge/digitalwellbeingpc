@@ -1,0 +1,27 @@
+# Rules table (format version 1). Read tests/rules-tables/README.md.
+table: breaks-snooze-three-times-then-dismiss
+about: The reminder is snoozed three times (5 minutes each); the fourth snooze is a dismiss and the timer starts again.
+vs_2x: A5 for each alert (up to 30 s earlier). Snooze 5 minutes, at most 3 (BreakReminderService:47; test Snooze_ReturnsTrue_WhenUnderMax).
+start_mono: 1036000000
+start_wall: 1797066000000
+start_off: 60
+until_mono: 1039900000
+# The 4th call is a dismiss: last break = 10:39:00, so the next alert is 20 minutes later.
+events:
+call 1036000000 break.set enabled=1 interval=20
+call 1037260000 break.snooze
+call 1037620000 break.snooze
+call 1037980000 break.snooze
+call 1038340000 break.snooze
+at 1036000000 wall 1797066000000 off 60 front code "Visual Studio Code"
+repeat 1036000000 1039900000 240000 input
+expect:
+alert 2026-12-12T10:20:00+01:00 break Break_FollowRule break_overlay toast
+clear 2026-12-12T10:21:00+01:00 break rule_ended
+alert 2026-12-12T10:26:00+01:00 break Break_FollowRule break_overlay toast
+clear 2026-12-12T10:27:00+01:00 break rule_ended
+alert 2026-12-12T10:32:00+01:00 break Break_FollowRule break_overlay toast
+clear 2026-12-12T10:33:00+01:00 break rule_ended
+alert 2026-12-12T10:38:00+01:00 break Break_FollowRule break_overlay toast
+clear 2026-12-12T10:39:00+01:00 break rule_ended
+alert 2026-12-12T10:59:00+01:00 break Break_FollowRule break_overlay toast

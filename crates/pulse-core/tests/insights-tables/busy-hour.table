@@ -1,0 +1,11 @@
+# Insights table (format version 1). Read tests/insights-tables/README.md.
+table: busy-hour
+about: 60 of 70 app rows start between 15:00 and 15:59: the focus insight names the hour.
+monday: 20794
+events:
+day 0..2 screen=200m
+approw 0 15:00 1m alpha x60
+approw 1 10:00 1m alpha x10
+expect:
+finding busy_hour n=60 total=70 percent=85 hour=15
+plan focus_session

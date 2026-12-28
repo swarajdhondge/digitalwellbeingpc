@@ -1,0 +1,20 @@
+# Rules table (format version 1). Read tests/rules-tables/README.md.
+table: breaks-lock-pauses-and-resume-keeps-time
+about: Lock at 10:10 and unlock at 10:50: the time of the lock counts, so the reminder that became due at 10:20 fires at the unlock.
+vs_2x: A5: 2.x restarts its 30 s timer at the unlock and fires at the first check after it. Quirk of 2.x kept: Start(resetState: false) does not reset the last break.
+start_mono: 1036000000
+start_wall: 1797066000000
+start_off: 60
+until_mono: 1039300000
+events:
+call 1036000000 break.set enabled=1 interval=20
+at 1036000000 wall 1797066000000 off 60 front code "Visual Studio Code"
+at 1036000000 wall 1797066000000 off 60 input
+at 1036240000 wall 1797066240000 off 60 input
+at 1036480000 wall 1797066480000 off 60 input
+at 1036600000 wall 1797066600000 off 60 session locked
+at 1039000000 wall 1797069000000 off 60 session unlocked
+at 1039060000 wall 1797069060000 off 60 input
+expect:
+alert 2026-12-12T10:50:00+01:00 break Break_FollowRule break_overlay toast
+old_window alert break 2026-12-12T10:50:00+01:00 2026-12-12T10:50:30+01:00

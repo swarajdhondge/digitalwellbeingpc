@@ -1,0 +1,24 @@
+# Rules table (format version 1). Read tests/rules-tables/README.md.
+table: goal-repeats-every-30-minutes
+about: Goal 30 minutes with a reminder every 30 minutes: alerts at the goal and 30 and 60 minutes later; each alert expires after 10 minutes.
+vs_2x: A5: each 2.x alert comes at a 60 s check, up to 60 s later. The repeat counts from the saved time of the last reminder (IsReminderDue).
+start_mono: 1036000000
+start_wall: 1797066000000
+start_off: 60
+until_mono: 1042300000
+# Old rule: IsReminderDue repeats when now - last >= 30 minutes (test Reminder_RepeatsAfterChosenInterval).
+events:
+call 1036000000 goal.set minutes=30 every=30
+at 1036000000 wall 1797066000000 off 60 front code "Visual Studio Code"
+repeat 1036000000 1042300000 240000 input
+expect:
+save goal_last_reminder none
+save goal_last_reminder 2026-12-12T10:30:00.001+01:00
+alert 2026-12-12T10:30:00.001+01:00 goal Goal_ReachedBody today toast current_hours=0 current_minutes=30 goal_minutes=30
+clear 2026-12-12T10:40:00.001+01:00 goal expired
+save goal_last_reminder 2026-12-12T11:00:00.001+01:00
+alert 2026-12-12T11:00:00.001+01:00 goal Goal_ReachedBody today toast current_hours=1 current_minutes=0 goal_minutes=30
+clear 2026-12-12T11:10:00.001+01:00 goal expired
+save goal_last_reminder 2026-12-12T11:30:00.001+01:00
+alert 2026-12-12T11:30:00.001+01:00 goal Goal_ReachedBody today toast current_hours=1 current_minutes=30 goal_minutes=30
+clear 2026-12-12T11:40:00.001+01:00 goal expired

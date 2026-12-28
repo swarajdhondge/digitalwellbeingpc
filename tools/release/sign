@@ -1,0 +1,40 @@
+#!/bin/sh
+# Sign one release file with the release key from the Keychain (card).
+#   sh tools/release/sign <release file> <version> [signature file]
+# The signature covers the version text, a line end and the file, as `pulse-sign sign` and the updater (`pulse-update`,
+# `signed_message`) do. It is 64 raw bytes. The default signature file is "<release file>.sig". The script checks the signature
+# with the public key before it says done. If PULSE_UPDATE_PUBKEY is set, the key in the keychain must make that public key.
+# Test mode: KEYCHAIN=<file>.
+set -eu
+HERE="$(cd "$(dirname "$0")" && pwd)"
+. "$HERE/common.sh"
+need security; need openssl; need xxd
+
+[ $# -ge 2 ] && [ $# -le 3 ] || { echo "usage: sh tools/release/sign <release file> <version> [signature file]" >&2; exit 2; }
+FILE="$1"; VERSION="$2"; OUT="${3:-$1.sig}"
+[ -f "$FILE" ] || { echo "error: $FILE is not a file" >&2; exit 1; }
+case "$VERSION" in
+    ""|*[!0-9A-Za-z.+-]*) echo "error: the version $VERSION is not a version text (letters, digits, . + - only)" >&2; exit 1 ;;
+esac
+[ ! -e "$OUT" ] || { echo "error: $OUT exists: not overwritten" >&2; exit 1; }
+
+SEED="$(keychain_seed)" || { echo "error: no release key in the keychain. Run tools/release/make-key (or restore-key) first." >&2; exit 1; }
+is_seed "$SEED" || { echo "error: the keychain item is not a release key" >&2; exit 1; }
+PUBLIC="$(seed_public "$SEED")"
+if [ -n "${PULSE_UPDATE_PUBKEY:-}" ] && [ "$PULSE_UPDATE_PUBKEY" != "$PUBLIC" ]; then
+    echo "error: the key in the keychain is not the key in PULSE_UPDATE_PUBKEY. Nothing was signed." >&2
+    exit 1
+fi
+
+# The message: the version text, a line end, the file. It holds no secret; the work folder is private and goes away at the end.
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT INT TERM
+{ printf '%s\n' "$VERSION"; cat "$FILE"; } > "$WORK/message"
+seed_pem "$SEED" | openssl pkeyutl -sign -rawin -inkey /dev/stdin -in "$WORK/message" -out "$WORK/sig"
+[ "$(wc -c < "$WORK/sig" | tr -d ' ')" = 64 ] || { echo "error: the signature is not 64 bytes" >&2; exit 1; }
+{ printf '302a300506032b6570032100'; printf '%s' "$PUBLIC"; } | xxd -r -p | openssl pkey -pubin -inform DER -outform PEM > "$WORK/pub.pem"
+openssl pkeyutl -verify -rawin -pubin -inkey "$WORK/pub.pem" -in "$WORK/message" -sigfile "$WORK/sig" >/dev/null \
+    || { echo "error: the new signature does not verify. Nothing was written." >&2; exit 1; }
+cp "$WORK/sig" "$OUT"
+echo "Signed $FILE as version $VERSION. Signature: $OUT" >&2
+echo "Public key: $PUBLIC" >&2

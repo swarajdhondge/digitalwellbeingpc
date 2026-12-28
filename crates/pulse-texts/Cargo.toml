@@ -1,0 +1,20 @@
+[package]
+name = "pulse-texts"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "pulse_texts"
+path = "src/lib.rs"
+
+# The 14 files of texts/ are inside the program (`include_str!`), read as JSON (serde_json).
+[dependencies]
+serde_json = "1.0.157"
+
+# Raw C bindings only: the display language of Windows.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Globalization"] }

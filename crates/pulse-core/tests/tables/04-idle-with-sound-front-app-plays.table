@@ -1,0 +1,38 @@
+# Counting table (format version 1). Read tests/tables/README.md.
+table: 04-idle-with-sound-front-app-plays
+about: Idle past 300 s while the front app plays sound: screen and app time keep counting until the sound stops.
+tolerance_ms: 0
+vs_2x: A1 to A3: 2.x sees the end of the sound and the return up to 1 s later, at its next tick
+# core starts at local 2026-12-12 09:00:00
+start_mono: 100000000
+start_wall: 1797062400000
+start_off: 60
+# the core stops at local 2026-12-12 09:15:00
+until_mono: 100900000
+timer: on
+events:
+# Old rules: shouldPauseTracking = idle > 300 && !PassiveConsumptionProvider (ScreenTimeTracker.cs:241); passive = audio playing or
+# a full-screen window (ActivityDetector.IsPassivelyConsuming). App side: away = idle > 300 && !IsForegroundConsuming (AppUsageTracker.cs:297);
+# consuming = full screen, or the front process is the source of sound (ActivityDetector.cs:118-156). Tests: IdleTransition_...(media: 20 s),
+# Away_ClosesSessionUnlessForegroundIsBeingConsumed(consuming: 1 session stays).
+# The sound stops at 09:10:00: both close. 2.x sees it at its next 1 s tick (under 1 s).
+# local time of this line: 2026-12-12 09:00:00 (offset +60 min)
+at 100000000 wall 1797062400000 off 60 front code "Visual Studio Code"
+# local time of this line: 2026-12-12 09:00:00 (offset +60 min)
+at 100000000 wall 1797062400000 off 60 input
+# code starts to play sound
+# local time of this line: 2026-12-12 09:01:00 (offset +60 min)
+at 100060000 wall 1797062460000 off 60 sound 0.4 1 speakers code
+# the sound stops
+# local time of this line: 2026-12-12 09:10:00 (offset +60 min)
+at 100600000 wall 1797063000000 off 60 sound 0 0 speakers
+# the user returns
+# local time of this line: 2026-12-12 09:12:00 (offset +60 min)
+at 100720000 wall 1797063120000 off 60 input
+expect:
+screen 2026-12-12 780
+screen_row 2026-12-12T09:00:00+01:00 2026-12-12T09:10:00+01:00
+screen_row 2026-12-12T09:12:00+01:00 2026-12-12T09:15:00+01:00
+app_row code 2026-12-12T09:00:00+01:00 2026-12-12T09:10:00+01:00
+app_row code 2026-12-12T09:12:00+01:00 2026-12-12T09:15:00+01:00
+app_secs 2026-12-12 code 780

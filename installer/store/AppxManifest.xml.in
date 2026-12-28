@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Microsoft Store package of the light version (the Store gets only the light version). @NAME@,
+     @PUBLISHER@, @VERSION@ and @PROGRAM@ are filled in by pack.sh. The identity name and publisher are the REAL ones of the 2.x Store
+     listing, so the Store treats 3.0 as an update of it; the names shown are the 2.x ones. The package carries no service and only the
+     capability runFullTrust (check.sh compares this to the 2.x package). -->
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+         xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+         xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5"
+         xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+         xmlns:com="http://schemas.microsoft.com/appx/manifest/com/windows10"
+         xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+         IgnorableNamespaces="uap uap5 desktop com rescap">
+  <Identity Name="@NAME@" Publisher="@PUBLISHER@" Version="@VERSION@" ProcessorArchitecture="x64" />
+  <Properties>
+    <DisplayName>Pulse - Digital Wellbeing PC</DisplayName>
+    <PublisherDisplayName>Swaraj Dhondge</PublisherDisplayName>
+    <Logo>Images\StoreLogo.png</Logo>
+  </Properties>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+  <Resources><Resource Language="en-us" /></Resources>
+  <Applications>
+    <Application Id="Pulse" Executable="@PROGRAM@" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="Pulse - Digital Wellbeing PC" Description="Pulse - Digital Wellbeing PC. Track and improve your screen-time habits." BackgroundColor="transparent"
+                          Square150x150Logo="Images\Square150x150Logo.png" Square44x44Logo="Images\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Images\Wide310x150Logo.png" Square310x310Logo="Images\LargeTile.png" Square71x71Logo="Images\Square71x71Logo.png">
+          <uap:ShowNameOnTiles><uap:ShowOn Tile="square150x150Logo" /><uap:ShowOn Tile="wide310x150Logo" /></uap:ShowNameOnTiles>
+        </uap:DefaultTile>
+        <uap:SplashScreen Image="Images\SplashScreen.png" BackgroundColor="transparent" />
+      </uap:VisualElements>
+      <Extensions>
+        <!-- The `pulse` command. -->
+        <uap5:Extension Category="windows.appExecutionAlias" Executable="pulse.exe" EntryPoint="Windows.FullTrustApplication">
+          <uap5:AppExecutionAlias><uap5:ExecutionAlias Alias="pulse.exe" /></uap5:AppExecutionAlias>
+        </uap5:Extension>
+        <!-- Start at sign-in: the service, with no argument. The person turns it on in the Pulse settings (Enabled=false until then). -->
+        <uap5:Extension Category="windows.startupTask" Executable="pulse-service.exe" EntryPoint="Windows.FullTrustApplication">
+          <uap5:StartupTask TaskId="PulseStartup" Enabled="false" DisplayName="Pulse - Digital Wellbeing PC" />
+        </uap5:Extension>
+        <!-- A click on a toast: Windows starts the helper with -ToastActivated (the same activator as the Setup.exe version). -->
+        <desktop:Extension Category="windows.toastNotificationActivation">
+          <desktop:ToastNotificationActivation ToastActivatorCLSID="7C5A0E3B-2D41-4F6A-9B1E-583D0A6CF294" />
+        </desktop:Extension>
+        <com:Extension Category="windows.comServer">
+          <com:ComServer>
+            <com:ExeServer Executable="pulse-helper.exe" Arguments="-ToastActivated" DisplayName="Pulse toast activator">
+              <com:Class Id="7C5A0E3B-2D41-4F6A-9B1E-583D0A6CF294" DisplayName="Pulse toast activator" />
+            </com:ExeServer>
+          </com:ComServer>
+        </com:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+  <Capabilities><rescap:Capability Name="runFullTrust" /></Capabilities>
+</Package>

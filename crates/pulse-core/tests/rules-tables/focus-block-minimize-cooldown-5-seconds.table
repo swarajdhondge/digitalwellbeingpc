@@ -1,0 +1,26 @@
+# Rules table (format version 1). Read tests/rules-tables/README.md.
+table: focus-block-minimize-cooldown-5-seconds
+about: A focus session in Block mode: the app is minimized at the start; minimize fails; the app is hit again every 5 s but not minimized; the person ends the session.
+vs_2x: 2.x checks every 2 s, so an action comes every 6 s; Pulse 3 acts at the 5 s cooldown. Failed set kept (FS:574-605).
+start_mono: 1036000000
+start_wall: 1797066000000
+start_off: 60
+until_mono: 1036060000
+events:
+at 1035990000 wall 1797065990000 off 60 front discord "Discord"
+call 1036000000 category.set app=discord category=entertainment
+call 1036000000 focus.start minutes=25 enforce=block
+call 1036001000 minimize.failed app=discord
+at 1036018000 wall 1797066018000 off 60 front code "Visual Studio Code"
+call 1036020000 focus.stop
+expect:
+minimize 2026-12-12T10:00:00+01:00 discord
+alert 2026-12-12T10:00:00+01:00 focus Notify_DistractingAppBody focus_overlay toast app=Discord time=25:00
+clear 2026-12-12T10:00:05+01:00 focus replaced
+alert 2026-12-12T10:00:05+01:00 focus Notify_DistractingAppBody focus_overlay toast app=Discord time=24:55
+clear 2026-12-12T10:00:10+01:00 focus replaced
+alert 2026-12-12T10:00:10+01:00 focus Notify_DistractingAppBody focus_overlay toast app=Discord time=24:50
+clear 2026-12-12T10:00:15+01:00 focus replaced
+alert 2026-12-12T10:00:15+01:00 focus Notify_DistractingAppBody focus_overlay toast app=Discord time=24:45
+focus_row 2026-12-12T10:00:00+01:00 2026-12-12T10:00:20+01:00 planned=25 level=1 completed=0 warnings=4 overrides=0
+clear 2026-12-12T10:00:20+01:00 focus rule_ended

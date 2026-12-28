@@ -1,0 +1,27 @@
+# Counting table (format version 1). Read tests/tables/README.md.
+table: 12-backward-clock-jump
+about: The clock jumps back 70 minutes: the rows before the jump keep their length, new rows start at the earlier time.
+tolerance_ms: 0
+vs_2x: A4: the app rows are the same; 2.x has no exact screen number for a backward jump (it restarts its segment, HandleTimeChanged)
+# core starts at local 2026-12-12 09:00:00
+start_mono: 100000000
+start_wall: 1797062400000
+start_off: 60
+# the core stops at local 2026-12-12 08:10:00 (wall; the monotonic time is 10 minutes after the jump)
+until_mono: 101200000
+timer: on
+events:
+# Old rules: a backward jump flushes the app session at the last tick and starts again at the new time (AppUsageTracker.cs:268-288);
+# the database rejects reversed intervals. Pulse 3 never makes a reversed row: the end is start plus the monotonic time that passed.
+# local time of this line: 2026-12-12 09:00:00 (offset +60 min)
+at 100000000 wall 1797062400000 off 60 front notepad "Notepad"
+# at the monotonic time of 09:10:00 the wall clock goes back to 08:00:00
+# local time of this line: 2026-12-12 09:10:00 (offset +60 min)
+at 100600000 wall 1797063000000 off 60 clockjump 1797058800000
+expect:
+screen 2026-12-12 1200
+screen_row 2026-12-12T09:00:00+01:00 2026-12-12T09:10:00+01:00 clock
+screen_row 2026-12-12T08:00:00+01:00 2026-12-12T08:10:00+01:00
+app_row notepad 2026-12-12T09:00:00+01:00 2026-12-12T09:10:00+01:00 clock
+app_row notepad 2026-12-12T08:00:00+01:00 2026-12-12T08:10:00+01:00
+app_secs 2026-12-12 notepad 1200

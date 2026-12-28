@@ -1,0 +1,19 @@
+[package]
+name = "pulse-http"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+# The one HTTPS client of Pulse (`ureq` 3 with `rustls` and). It is used for two
+# things only: the one download of a linked dashboard (the shell) and the calls to the sync server after a person has
+# signed in (the service). The updater has its own library inside Velopack and does not use this crate.
+# `ureq` with no default features: no gzip, no json, no cookies. The `rustls` feature brings the TLS library and the web
+# roots (so a release build needs no system library for TLS).
+[dependencies]
+ureq = { version = "3", default-features = false, features = ["rustls"] }
+# Named only to switch `prefer-post-quantum` on (quantum-safe keys where possible): with it, the
+# client offers the hybrid key exchange X25519MLKEM768 first. The provider stays aws-lc-rs (the one `ureq`'s `rustls` feature uses).
+rustls = { version = "0.23", default-features = false, features = ["aws-lc-rs", "prefer-post-quantum", "std", "tls12"] }

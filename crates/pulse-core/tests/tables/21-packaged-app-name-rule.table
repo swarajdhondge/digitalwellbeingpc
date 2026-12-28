@@ -1,0 +1,31 @@
+# Counting table (format version 1). Read tests/tables/README.md.
+table: 21-packaged-app-name-rule
+about: Two Store apps run under ApplicationFrameHost: each row has the window title as its name and the same key.
+tolerance_ms: 0
+vs_2x: same numbers (the system part makes the name choice)
+# core starts at local 2026-12-12 09:00:00
+start_mono: 100000000
+start_wall: 1797062400000
+start_off: 60
+# the core stops at local 2026-12-12 09:20:00
+until_mono: 101200000
+timer: on
+events:
+# Old rule: for the process ApplicationFrameHost the name is the window title when it has text (AppUsageTracker.cs:389-402), and the
+# executable path stays ApplicationFrameHost.exe. The key is path first (AppIdentity.NormalizeKey), so both apps have the key
+# applicationframehost and their time is added in the daily totals (weak spot in tracking.md section 10; kept as 2.x has it).
+# The system part applies the name rule (identity::resolve_app_name) and sends the key; the core keeps key and name per row.
+# local time of this line: 2026-12-12 09:00:00 (offset +60 min)
+at 100000000 wall 1797062400000 off 60 front applicationframehost "Calculator"
+# local time of this line: 2026-12-12 09:10:00 (offset +60 min)
+at 100600000 wall 1797063000000 off 60 front applicationframehost "Settings"
+# local time of this line: 2026-12-12 09:15:00 (offset +60 min)
+at 100900000 wall 1797063300000 off 60 front code "Visual Studio Code"
+expect:
+screen 2026-12-12 1200
+screen_row 2026-12-12T09:00:00+01:00 2026-12-12T09:20:00+01:00
+app_row applicationframehost 2026-12-12T09:00:00+01:00 2026-12-12T09:10:00+01:00 name=Calculator
+app_row applicationframehost 2026-12-12T09:10:00+01:00 2026-12-12T09:15:00+01:00 name=Settings
+app_row code 2026-12-12T09:15:00+01:00 2026-12-12T09:20:00+01:00
+app_secs 2026-12-12 applicationframehost 900
+app_secs 2026-12-12 code 300

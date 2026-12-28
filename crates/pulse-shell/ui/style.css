@@ -1,0 +1,4 @@
+body { font-family: system-ui, sans-serif; margin: 16px; background: #ffffff; color: #111111; }
+.ok { color: #0a7a2f; }
+.bad { color: #b00020; font-weight: bold; }
+pre { white-space: pre-wrap; }

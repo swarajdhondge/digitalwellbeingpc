@@ -1,0 +1,17 @@
+# Insights table (format version 1). Read tests/insights-tables/README.md.
+table: quiet-week
+about: A light week with no rows of use gives none of the ten insights.
+monday: 20794
+events:
+day 0..4 screen=60m
+expect:
+none limit_passed
+none goal_streak
+none late_night
+none late_app
+none no_break
+none app_grew
+none top_app_share
+none no_focus
+none busy_hour
+none loud_days
