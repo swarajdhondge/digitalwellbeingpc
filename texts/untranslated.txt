@@ -1,0 +1,2 @@
+# Keys that a language lacks. One key per line. The text test allows a missing translation only for a key here.
+# The text test fails while this list has a line.

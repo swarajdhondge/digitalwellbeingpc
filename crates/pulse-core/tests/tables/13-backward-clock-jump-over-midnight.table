@@ -1,0 +1,36 @@
+# Counting table (format version 1). Read tests/tables/README.md.
+table: 13-backward-clock-jump-over-midnight
+about: The clock goes back over local midnight: both days keep their own time and the day that was recorded before keeps its total.
+tolerance_ms: 0
+vs_2x: A4 and A9: 2.x keeps local time with no zone; compare the totals of the two days only
+# core starts at local 2026-12-12 23:50:00
+start_mono: 100000000
+start_wall: 1797115800000
+start_off: 60
+# the core stops at local 2026-12-13 00:15:00 (wall; the monotonic time is 45 minutes after the jump)
+until_mono: 105100000
+timer: on
+events:
+# Old tests: ReturningToPreviouslyRecordedDate_PreservesItsTotal (a day that has time keeps it when the clock returns to it) and
+# ScreenTracker_HandleTimeChanged_PreservesDayTotal_AndRestartsSegment. Time of the day before is added to, never replaced.
+# Local times: the core starts at 23:50:00 (day 1). At the monotonic time 00:30:00 (day 2) the wall clock goes back to 23:30:00 (day 1).
+# Rows: 23:50 to 00:00 (cut), 00:00 to 00:30 (closed by the jump), 23:30 to 00:00 (cut), 00:00 to 00:15 (the stop).
+# The monotonic time that passed is 85 minutes, the sum of the four rows: 10 + 30 + 30 + 15.
+# local time of this line: 2026-12-12 23:50:00 (offset +60 min)
+at 100000000 wall 1797115800000 off 60 front code "Visual Studio Code"
+# the wall clock goes back from 00:30:00 (day 2) to 23:30:00 (day 1)
+# local time of this line: 2026-12-13 00:30:00 (offset +60 min)
+at 102400000 wall 1797118200000 off 60 clockjump 1797114600000
+expect:
+screen 2026-12-12 2400
+screen 2026-12-13 2700
+screen_row 2026-12-12T23:50:00+01:00 2026-12-13T00:00:00+01:00
+screen_row 2026-12-13T00:00:00+01:00 2026-12-13T00:30:00+01:00 clock
+screen_row 2026-12-12T23:30:00+01:00 2026-12-13T00:00:00+01:00
+screen_row 2026-12-13T00:00:00+01:00 2026-12-13T00:15:00+01:00
+app_row code 2026-12-12T23:50:00+01:00 2026-12-13T00:00:00+01:00
+app_row code 2026-12-13T00:00:00+01:00 2026-12-13T00:30:00+01:00 clock
+app_row code 2026-12-12T23:30:00+01:00 2026-12-13T00:00:00+01:00
+app_row code 2026-12-13T00:00:00+01:00 2026-12-13T00:15:00+01:00
+app_secs 2026-12-12 code 2400
+app_secs 2026-12-13 code 2700

@@ -1,0 +1,19 @@
+# Rules table (format version 1). Read tests/rules-tables/README.md.
+table: winddown-notice-throttle-60-minutes
+about: A second window starts 20 minutes after the first notice: the cue shows but the notice is not sent again (not within 60 minutes).
+vs_2x: A5 for each start. Throttle: once per window and not within 60 minutes (WindDownService:281-293).
+start_mono: 1075000000
+start_wall: 1797105000000
+start_off: 60
+until_mono: 1078300000
+events:
+call 1075000000 winddown.set enabled=1 start=1260 end=1270
+call 1076320000 winddown.set start=1280 end=1300
+at 1075000000 wall 1797105000000 off 60 front code "Visual Studio Code"
+repeat 1075000000 1078300000 240000 input
+expect:
+alert 2026-12-12T21:00:00+01:00 winddown WindDown_NotifyBody settings toast summary_hours=0 summary_minutes=10
+clear 2026-12-12T21:10:00+01:00 winddown rule_ended
+alert 2026-12-12T21:20:00+01:00 winddown WindDown_NotifyBody settings silent summary_hours=0 summary_minutes=30
+clear 2026-12-12T21:40:00+01:00 winddown rule_ended
+old_window alert winddown 2026-12-12T21:00:00+01:00 2026-12-12T21:00:30+01:00

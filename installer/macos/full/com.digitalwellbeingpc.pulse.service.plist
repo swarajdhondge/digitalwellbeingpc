@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.digitalwellbeingpc.pulse.service</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/Applications/Pulse.app/Contents/MacOS/pulse-service</string>
+        <string>--system</string>
+    </array>
+    <!-- Starts at boot, before any user signs in, and again after a failure. -->
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <key>ProcessType</key>
+    <string>Background</string>
+    <key>StandardErrorPath</key>
+    <string>/var/log/pulse-service.err</string>
+</dict>
+</plist>

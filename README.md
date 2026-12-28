@@ -1,4 +1,4 @@
-# Pulse: Digital Wellbeing for PC, Free Screen Time Tracker for Windows, Mac and Linux
+# Pulse: Digital Wellbeing for PC, Free and Open Source Screen Time Tracker for Windows, Mac and Linux
 
 _Android-style Digital Wellbeing for your PC: calm, private and 100% on-device._
 
@@ -8,7 +8,7 @@ _Android-style Digital Wellbeing for your PC: calm, private and 100% on-device._
 [![GitHub release](https://img.shields.io/github/v/release/swarajdhondge/digitalwellbeingpc?sort=date&display_name=tag&label=release)](https://github.com/swarajdhondge/digitalwellbeingpc/releases)
 [![Downloads](https://img.shields.io/github/downloads/swarajdhondge/digitalwellbeingpc/total)](https://github.com/swarajdhondge/digitalwellbeingpc/releases)
 
-**Pulse** brings the Android Digital Wellbeing experience to your laptop or PC: track your screen time, see which apps eat your hours, set app limits, run focus sessions and protect your hearing, in a calm interface. Now on Windows 10, Windows 11, macOS and Linux. No account, no cloud, no telemetry. Your data stays on your PC; the only network use is the update check, which asks GitHub for the latest release and sends nothing about you.
+**Pulse** brings the Android Digital Wellbeing experience to your laptop or PC: track your screen time, see which apps eat your hours, set app limits, run focus sessions and protect your hearing, in a calm interface. Now on Windows 10, Windows 11, macOS and Linux. Free and open source, with no account, no cloud and no telemetry. Your data stays on your PC; the only network use is the update check, which asks GitHub for the latest release and sends nothing about you.
 
 <p align="center">
   <img src=".github/demo/demo.gif" alt="Pulse demo: a quick tour of screen time, app usage, app limits, focus sessions and hearing on a Windows PC" width="800"/>
@@ -41,11 +41,17 @@ _Android-style Digital Wellbeing for your PC: calm, private and 100% on-device._
 
 ## Install
 
-| Windows 10 and 11 | macOS 13 or newer | Linux |
+| System | Download | Notes |
 |---|---|---|
-| [Microsoft Store](https://apps.microsoft.com/detail/9ND5GNMBQVQ7) (signed, updates itself) | `Pulse-3.0.0.dmg`, Apple silicon and Intel | `.deb` for Ubuntu 22.04+ and Debian 12+ |
-| `DigitalWellbeingPC-win-Setup.exe`, no admin rights | | `.rpm` for Fedora 40+ |
-| `Pulse-full.msi`, limits for the whole PC | | |
+| **Windows 10 and 11** | [Microsoft Store](https://apps.microsoft.com/detail/9ND5GNMBQVQ7) | Recommended. Signed by Microsoft, updates itself. |
+| Windows 10 and 11 | [DigitalWellbeingPC-win-Setup.exe](https://github.com/swarajdhondge/digitalwellbeingpc/releases/latest/download/DigitalWellbeingPC-win-Setup.exe) | Light version, no admin rights, updates itself. |
+| Windows 10 and 11 | [Pulse-full.msi](https://github.com/swarajdhondge/digitalwellbeingpc/releases/latest/download/Pulse-full.msi) | Full version: limits and family mode for the whole PC. Needs admin rights. |
+| **macOS 13 or newer** | [Pulse-3.0.0.dmg](https://github.com/swarajdhondge/digitalwellbeingpc/releases/download/v3.0.0/Pulse-3.0.0.dmg) | Apple silicon and Intel. |
+| **Ubuntu 22.04+, Debian 12+** (Intel/AMD) | [pulse_3.0.0_amd64.deb](https://github.com/swarajdhondge/digitalwellbeingpc/releases/download/v3.0.0/pulse_3.0.0_amd64.deb) | `sudo apt install ./pulse_3.0.0_amd64.deb` |
+| **Ubuntu 24.04+** (Arm) | [pulse_3.0.0_arm64.deb](https://github.com/swarajdhondge/digitalwellbeingpc/releases/download/v3.0.0/pulse_3.0.0_arm64.deb) | |
+| **Fedora 40+** (Intel/AMD) | [pulse-3.0.0-1.x86_64.rpm](https://github.com/swarajdhondge/digitalwellbeingpc/releases/download/v3.0.0/pulse-3.0.0-1.x86_64.rpm) | `sudo dnf install ./pulse-3.0.0-1.x86_64.rpm` |
+| **Fedora 40+** (Arm) | [pulse-3.0.0-1.aarch64.rpm](https://github.com/swarajdhondge/digitalwellbeingpc/releases/download/v3.0.0/pulse-3.0.0-1.aarch64.rpm) | |
+| All | [SHA256SUMS.txt](https://github.com/swarajdhondge/digitalwellbeingpc/releases/download/v3.0.0/SHA256SUMS.txt) | Checksums to verify a download. |
 
 <a href="https://apps.microsoft.com/detail/9ND5GNMBQVQ7">
   <img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Get Pulse from the Microsoft Store" height="52"/>
@@ -97,6 +103,10 @@ Answers to common questions are on the website: [FAQ](https://www.digitalwellbei
 
 ---
 
+## Source code
+
+Pulse is free and open source, under [GPL-3.0](LICENSE). It is written in Rust. To build it, see [BUILDING.md](BUILDING.md); to run the tests, see [TESTING.md](TESTING.md). Pulse 2.x (C# and .NET, Windows only) stays in the history of this repository and under the `v2.6.0` tag.
+
 Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) and the [issues](https://github.com/swarajdhondge/digitalwellbeingpc/issues).
 
-© 2026 Swaraj Dhondge. Pulse 3.0 is free to use, with no warranty. The code in this repository is Pulse 2.x, under [GPL-3.0](LICENSE). See [third-party notices](THIRD-PARTY-NOTICES.md), [privacy](PRIVACY.md) and [security](SECURITY.md).
+© 2026 Swaraj Dhondge. Pulse is free and open source software, under [GPL-3.0](LICENSE), with no warranty. See [third-party notices](THIRD-PARTY-NOTICES.md), [privacy](PRIVACY.md) and [security](SECURITY.md).

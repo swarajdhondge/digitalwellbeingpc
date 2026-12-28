@@ -1,0 +1,14 @@
+# Insights table (format version 1). Read tests/insights-tables/README.md.
+table: no-break
+about: Two stretches 2 minutes apart are one stretch of 122 minutes (Tuesday); a gap of 10 minutes ends a stretch.
+monday: 20794
+events:
+day 0..3 screen=120m
+seg 0 09:00 50m
+seg 0 10:00 50m
+seg 1 09:00 60m
+seg 1 10:02 60m
+seg 2 09:00 30m
+expect:
+finding no_break minutes=122 weekday=1
+plan break

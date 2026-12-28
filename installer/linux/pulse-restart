@@ -1,0 +1,39 @@
+#!/bin/sh
+# After an upgrade, start Pulse again for the people who had it running in user mode (light version). Root only, called by the package scripts.
+#   pulse-restart save    before the programs are stopped: note, for each user whose pulse-service runs in user mode, its environment
+#                         (the desktop variables the helper needs) in /run/pulse-restart/<uid>.sh
+#   pulse-restart start   start `pulse-service --startup` for each noted user, as that user, with the noted environment
+# The full version (the system unit, `pulse-service --system`) is restarted by systemd and `pulse-full`: it is never noted here.
+# Always ends with code 0: a failed restart must never break the upgrade.
+set -u
+DIR=/run/pulse-restart
+case "${1:-}" in
+    save)
+        mkdir -p "$DIR" 2>/dev/null || exit 0
+        for pid in $(pgrep -x pulse-service 2>/dev/null); do
+            uid="$(stat -c %u "/proc/$pid" 2>/dev/null)" || continue
+            [ -n "$uid" ] && [ "$uid" != 0 ] || continue
+            tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null | grep -q -- '--system' && continue
+            {
+                tr '\0' '\n' < "/proc/$pid/environ" 2>/dev/null | grep -E '^[A-Za-z_][A-Za-z0-9_]*=' \
+                    | sed "s/'/'\\\\''/g; s/^\([^=]*\)=\(.*\)\$/export \1='\2'/"
+            } > "$DIR/$uid.sh" 2>/dev/null
+            chown "$uid" "$DIR/$uid.sh" 2>/dev/null
+            chmod 0600 "$DIR/$uid.sh" 2>/dev/null
+        done
+        ;;
+    start)
+        [ -d "$DIR" ] || exit 0
+        for f in "$DIR"/*.sh; do
+            [ -f "$f" ] || continue
+            uid="$(basename "$f" .sh)"
+            user="$(getent passwd "$uid" | cut -d: -f1)"
+            if [ -n "$user" ] && [ -x /opt/pulse/pulse-service ] && [ -d "/run/user/$uid" ]; then
+                runuser -u "$user" -- sh -c ". '$f'; cd \"\$HOME\" 2>/dev/null; setsid /opt/pulse/pulse-service --startup </dev/null >/dev/null 2>&1 &" >/dev/null 2>&1 || true
+            fi
+            rm -f "$f"
+        done
+        rmdir "$DIR" 2>/dev/null
+        ;;
+esac
+exit 0

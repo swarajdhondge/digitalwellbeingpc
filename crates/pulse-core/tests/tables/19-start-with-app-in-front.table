@@ -1,0 +1,23 @@
+# Counting table (format version 1). Read tests/tables/README.md.
+table: 19-start-with-app-in-front
+about: The app was in front for an hour before the service started: its row starts at the start of the service.
+tolerance_ms: 0
+vs_2x: same numbers
+# core starts at local 2026-12-12 09:00:00
+start_mono: 100000000
+start_wall: 1797062400000
+start_off: 60
+# the core stops at local 2026-12-12 09:30:00
+until_mono: 101800000
+timer: on
+events:
+# Old rules: SetWinEventHook only fires on future changes, so SynthesizeInitialFocus reads the front app at Start (AppUsageTracker.cs:119-144).
+# Old test Start_WhenSessionIsSynthesized_StartTimeIsRecent: the session starts at the start, not before.
+# history: before the core starts, so no event reaches the core
+# local time of this line: 2026-12-12 08:00:00 (offset +60 min)
+at 96400000 wall 1797058800000 off 60 front code "Visual Studio Code"
+expect:
+screen 2026-12-12 1800
+screen_row 2026-12-12T09:00:00+01:00 2026-12-12T09:30:00+01:00
+app_row code 2026-12-12T09:00:00+01:00 2026-12-12T09:30:00+01:00
+app_secs 2026-12-12 code 1800

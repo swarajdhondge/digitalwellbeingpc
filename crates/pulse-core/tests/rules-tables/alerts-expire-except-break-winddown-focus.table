@@ -1,0 +1,17 @@
+# Rules table (format version 1). Read tests/rules-tables/README.md.
+table: alerts-expire-except-break-winddown-focus
+about: A limit alert clears after 10 minutes; a break alert never expires.
+vs_2x: Door E.5: 10 minutes for the kinds that expire; winddown, break and focus stay until their rule ends them.
+start_mono: 1036000000
+start_wall: 1797066000000
+start_off: 60
+until_mono: 1039000000
+events:
+call 1036000000 limit.put app=discord minutes=5 remind=0
+call 1036000000 break.set enabled=1 interval=20
+at 1036000000 wall 1797066000000 off 60 front discord "Discord"
+repeat 1036000000 1039000000 240000 input
+expect:
+alert 2026-12-12T10:05:00+01:00 limit Notify_AppLimitWarn limits toast app=Discord
+clear 2026-12-12T10:15:00+01:00 limit expired
+alert 2026-12-12T10:20:00+01:00 break Break_FollowRule break_overlay toast

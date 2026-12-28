@@ -1,0 +1,9 @@
+# Insights table (format version 1). Read tests/insights-tables/README.md.
+table: loud-days
+about: Harmful listening of 10 minutes on 3 days gives the insight with no action.
+monday: 20794
+events:
+day 0..2 screen=100m harm=10m
+expect:
+finding loud_days days=3 minutes=30
+plan no_action

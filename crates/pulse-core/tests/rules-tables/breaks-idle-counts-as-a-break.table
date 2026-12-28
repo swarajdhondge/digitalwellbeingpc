@@ -1,0 +1,22 @@
+# Rules table (format version 1). Read tests/rules-tables/README.md.
+table: breaks-idle-counts-as-a-break
+about: The user is idle for more than 5 minutes: that is a break. The interval starts again when the user is back.
+vs_2x: A6: 2.x resets last break at every 30 s check while idle, the last one just before the return; Pulse 3 resets it at the idle notice and again at the return. The old alert is in the 30 s before the Pulse 3 moment.
+start_mono: 1036000000
+start_wall: 1797066000000
+start_off: 60
+until_mono: 1039300000
+# Idle notice at 10:19:00 (300 s after the last input at 10:14:00): no alert at 10:20:00. Back at 10:30:00.
+events:
+call 1036000000 break.set enabled=1 interval=20
+at 1036000000 wall 1797066000000 off 60 front code "Visual Studio Code"
+at 1036000000 wall 1797066000000 off 60 input
+at 1036240000 wall 1797066240000 off 60 input
+at 1036480000 wall 1797066480000 off 60 input
+at 1036720000 wall 1797066720000 off 60 input
+at 1036840000 wall 1797066840000 off 60 input
+at 1037800000 wall 1797067800000 off 60 input
+repeat 1038040000 1039300000 240000 input
+expect:
+alert 2026-12-12T10:50:00+01:00 break Break_FollowRule break_overlay toast
+old_window alert break 2026-12-12T10:49:30+01:00 2026-12-12T10:50:00+01:00

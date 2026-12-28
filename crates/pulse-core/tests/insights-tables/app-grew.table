@@ -1,0 +1,14 @@
+# Insights table (format version 1). Read tests/insights-tables/README.md.
+table: app-grew
+about: An app that took 100 minutes last week and 300 this week gives the time limit insight at last week's average a day.
+monday: 20794
+events:
+name alpha Alpha
+day -7..-3 screen=100m
+day 0..4 screen=100m
+app -7..-3 alpha 20m
+app 0..4 alpha 60m
+expect:
+finding app_grew app=Alpha minutes=300 more=200
+# Last week: 100 minutes over 5 days with data is 20 a day.
+plan time_limit app=alpha daily_minutes=20

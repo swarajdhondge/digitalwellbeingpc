@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-install-info"
+description = "Enables the install_info command without any pre-configured scope."
+commands.allow = ["install_info"]
+
+[[permission]]
+identifier = "deny-install-info"
+description = "Denies the install_info command without any pre-configured scope."
+commands.deny = ["install_info"]

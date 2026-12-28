@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-dashboard-link-cancel"
+description = "Enables the dashboard_link_cancel command without any pre-configured scope."
+commands.allow = ["dashboard_link_cancel"]
+
+[[permission]]
+identifier = "deny-dashboard-link-cancel"
+description = "Denies the dashboard_link_cancel command without any pre-configured scope."
+commands.deny = ["dashboard_link_cancel"]

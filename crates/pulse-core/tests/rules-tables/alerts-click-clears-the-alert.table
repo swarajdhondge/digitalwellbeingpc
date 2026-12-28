@@ -1,0 +1,18 @@
+# Rules table (format version 1). Read tests/rules-tables/README.md.
+table: alerts-click-clears-the-alert
+about: A click on the toast clears the alert with the reason clicked.
+vs_2x: Door E.5 and system part 2.8: the click reaches the service as an event with the alert id.
+start_mono: 1036000000
+start_wall: 1797066000000
+start_off: 60
+until_mono: 1036480000
+events:
+call 1036000000 goal.set minutes=5
+at 1036000000 wall 1797066000000 off 60 front code "Visual Studio Code"
+repeat 1036000000 1036480000 240000 input
+at 1036360000 wall 1797066360000 off 60 alertclick a1 goal today
+expect:
+save goal_last_reminder none
+save goal_last_reminder 2026-12-12T10:05:00.001+01:00
+alert 2026-12-12T10:05:00.001+01:00 goal Goal_ReachedBody today toast current_hours=0 current_minutes=5 goal_minutes=5
+clear 2026-12-12T10:06:00+01:00 goal clicked

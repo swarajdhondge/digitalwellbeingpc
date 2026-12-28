@@ -1,0 +1,15 @@
+# Rules table (format version 1). Read tests/rules-tables/README.md.
+table: sound-session-cut-at-midnight
+about: A sample that straddles midnight is split there: 5 s go to the old day and 5 s to the new one; both rows end and start at exact midnight.
+vs_2x: Same numbers as 2.x (SoundExposureManager.cs:99-120). 2.x may cut by its 60 s timer first, with the same boundary.
+start_mono: 1086220000
+start_wall: 1797116220000
+start_off: 60
+until_mono: 1086580000
+events:
+repeat 1086285000 1086395000 10000 sound 0.9 1 headphones
+repeat 1086405000 1086525000 10000 sound 0.9 1 headphones
+at 1086535000 wall 1797116535000 off 60 sound 0.9 0 headphones
+expect:
+sound_row 2026-12-12T23:58:05+01:00 2026-12-13T00:00:00+01:00 listen_ms=125000 harm_ms=125000 avg=0.900 max_spl=90.0 harmful=1
+sound_row 2026-12-13T00:00:00+01:00 2026-12-13T00:02:15+01:00 listen_ms=125000 harm_ms=125000 avg=0.900 max_spl=90.0 harmful=1

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Pulse
+Comment=Screen time and focus
+Exec=/opt/pulse/pulse-app
+Icon=pulse
+Terminal=false
+StartupWMClass=pulse
+Categories=Utility;
+StartupNotify=false

@@ -1,0 +1,36 @@
+# Counting table (format version 1). Read tests/tables/README.md.
+table: 03-idle-longer-than-threshold-with-return
+about: The user stops at 09:00:00 and returns at 09:20:00. The first 300 s of idle count; the rest does not.
+tolerance_ms: 0
+vs_2x: A2 and A3: 2.x ends the app row and starts the new rows up to 1 s later, at its next 1 s tick; the screen row ends at the same point
+# core starts at local 2026-12-12 09:00:00
+start_mono: 100000000
+start_wall: 1797062400000
+start_off: 60
+# the core stops at local 2026-12-12 09:30:00
+until_mono: 101800000
+timer: on
+events:
+# Old rules: the tick that sees idle > 300 s credits only up to last input + 300 s (ScreenTimeTracker.cs:242-243,:270-276;
+# test IdleTransition_StopsAtThresholdUnlessMediaIsPlaying, 10 s of 20 s). The tick that sees input returns elapsed = 0 and starts a
+# new segment (284-295). App row: ends when away is seen (AppUsageTracker.cs:297); on return SynthesizeInitialFocus opens it again.
+# Pulse 3: the app row ends at the notice, last input + 300 s, exactly; 2.x ends it at the next 1 s tick, up to 1 s later.
+# local time of this line: 2026-12-12 09:00:00 (offset +60 min)
+at 100000000 wall 1797062400000 off 60 front code "Visual Studio Code"
+# local time of this line: 2026-12-12 09:00:00 (offset +60 min)
+at 100000000 wall 1797062400000 off 60 input
+# the user returns; the fake sends the return notice
+# local time of this line: 2026-12-12 09:20:00 (offset +60 min)
+at 101200000 wall 1797063600000 off 60 input
+# the user keeps working: no gap of 300 s from here to the end
+# local time of this line: 2026-12-12 09:24:00 (offset +60 min)
+at 101440000 wall 1797063840000 off 60 input
+# local time of this line: 2026-12-12 09:28:00 (offset +60 min)
+at 101680000 wall 1797064080000 off 60 input
+expect:
+screen 2026-12-12 900
+screen_row 2026-12-12T09:00:00+01:00 2026-12-12T09:05:00+01:00
+screen_row 2026-12-12T09:20:00+01:00 2026-12-12T09:30:00+01:00
+app_row code 2026-12-12T09:00:00+01:00 2026-12-12T09:05:00+01:00
+app_row code 2026-12-12T09:20:00+01:00 2026-12-12T09:30:00+01:00
+app_secs 2026-12-12 code 900

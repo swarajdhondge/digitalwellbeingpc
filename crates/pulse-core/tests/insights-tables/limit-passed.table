@@ -1,0 +1,13 @@
+# Insights table (format version 1). Read tests/insights-tables/README.md.
+table: limit-passed
+about: A limit of 180 minutes that was passed on 3 days of the week gives the block insight for that app.
+monday: 20794
+events:
+name beta Beta
+limit beta 180
+day 0..4 screen=300m
+app 0..2 beta 200m
+app 3 beta 100m
+expect:
+finding limit_passed app=Beta minutes=180 days=3
+plan block_limit app=beta

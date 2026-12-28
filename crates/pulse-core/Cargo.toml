@@ -1,0 +1,16 @@
+[package]
+name = "pulse-core"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+pulse-sys = { path = "../pulse-sys" }
+pulse-types = { path = "../pulse-types" }
+
+[dev-dependencies]
+# Only the tests read and write the JSON of the door (spec/door.md); the core itself needs no JSON.
+serde_json = "1.0.157"

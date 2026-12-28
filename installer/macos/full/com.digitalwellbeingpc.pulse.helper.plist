@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.digitalwellbeingpc.pulse.helper</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/Applications/Pulse.app/Contents/MacOS/pulse-helper</string>
+    </array>
+    <!-- No token: the proof is the program on the other end of the socket (code signature and program folder). -->
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PULSE_RUN_MODE</key>
+        <string>system</string>
+    </dict>
+    <!-- One helper in the desktop session of each user, started at sign-in. -->
+    <key>LimitLoadToSessionType</key>
+    <string>Aqua</string>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <key>ThrottleInterval</key>
+    <integer>5</integer>
+    <key>ProcessType</key>
+    <string>Background</string>
+</dict>
+</plist>

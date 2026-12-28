@@ -1,0 +1,30 @@
+# Counting table (format version 1). Read tests/tables/README.md.
+table: 08-sleep-wake
+about: The PC sleeps from 22:00:00 to 07:00:00 the next day.
+tolerance_ms: 0
+vs_2x: same numbers; the screen total of 2.x is up to 1 s lower at the stop
+# core starts at local 2026-12-12 21:00:00
+start_mono: 100000000
+start_wall: 1797105600000
+start_off: 60
+# the core stops at local 2026-12-13 07:10:00
+until_mono: 136600000
+timer: on
+events:
+# Old rules: PowerModes.Suspend pauses, PowerModes.Resume resumes (App.xaml.cs:352-368). Nothing counts and no row exists while asleep,
+# so no midnight cut happens either. Resume runs CheckDayRollover first (ScreenTimeTracker.cs:168): the new day starts at the wake.
+# local time of this line: 2026-12-12 21:00:00 (offset +60 min)
+at 100000000 wall 1797105600000 off 60 front chrome "Google Chrome"
+# local time of this line: 2026-12-12 22:00:00 (offset +60 min)
+at 103600000 wall 1797109200000 off 60 session sleep
+# local time of this line: 2026-12-13 07:00:00 (offset +60 min)
+at 136000000 wall 1797141600000 off 60 session wake
+expect:
+screen 2026-12-12 3600
+screen 2026-12-13 600
+screen_row 2026-12-12T21:00:00+01:00 2026-12-12T22:00:00+01:00
+screen_row 2026-12-13T07:00:00+01:00 2026-12-13T07:10:00+01:00
+app_row chrome 2026-12-12T21:00:00+01:00 2026-12-12T22:00:00+01:00
+app_row chrome 2026-12-13T07:00:00+01:00 2026-12-13T07:10:00+01:00
+app_secs 2026-12-12 chrome 3600
+app_secs 2026-12-13 chrome 600

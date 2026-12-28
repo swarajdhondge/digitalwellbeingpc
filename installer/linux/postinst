@@ -1,0 +1,11 @@
+#!/bin/sh
+# After the install: the full version switches on only when an admin wrote `full` into /etc/pulse/install-mode.
+# Otherwise the script says how to switch it on. It ends with code 0 whatever happens.
+set -u
+case "${1:-}" in
+    configure)
+        [ -x /opt/pulse/pulse-full ] && /opt/pulse/pulse-full package-install || true
+        # an upgrade (the second word is the old version): start Pulse again for the people who had it running (light version)
+        [ -n "${2:-}" ] && [ -x /opt/pulse/pulse-restart ] && /opt/pulse/pulse-restart start || true ;;
+esac
+exit 0

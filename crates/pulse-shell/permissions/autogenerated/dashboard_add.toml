@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-dashboard-add"
+description = "Enables the dashboard_add command without any pre-configured scope."
+commands.allow = ["dashboard_add"]
+
+[[permission]]
+identifier = "deny-dashboard-add"
+description = "Denies the dashboard_add command without any pre-configured scope."
+commands.deny = ["dashboard_add"]

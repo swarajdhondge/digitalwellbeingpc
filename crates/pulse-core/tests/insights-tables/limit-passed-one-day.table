@@ -1,0 +1,15 @@
+# Insights table (format version 1). Read tests/insights-tables/README.md.
+table: limit-passed-one-day
+about: A limit that was passed on one day only, and a limit that is off, give no insight.
+monday: 20794
+events:
+name beta Beta
+name gamma Gamma
+limit beta 180
+limit gamma 10 off
+day 0..3 screen=300m
+app 0 beta 200m
+app 1..3 beta 100m
+app 0..3 gamma 100m
+expect:
+none limit_passed

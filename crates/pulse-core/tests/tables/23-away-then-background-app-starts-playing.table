@@ -1,0 +1,30 @@
+# Counting table (format version 1). Read tests/tables/README.md.
+table: 23-away-then-background-app-starts-playing
+about: The user is away; later another app starts to play sound: screen time counts again, the front app row stays closed.
+tolerance_ms: 0
+vs_2x: A1 and A2: 2.x sees the sound up to 1 s later (its next tick after the 10 s poll)
+# core starts at local 2026-12-12 09:00:00
+start_mono: 100000000
+start_wall: 1797062400000
+start_off: 60
+# the core stops at local 2026-12-12 09:15:00
+until_mono: 100900000
+timer: on
+events:
+# Same old rules as table 22. App time needs the FRONT app to play (IsForegroundConsuming), screen time needs any sound.
+# local time of this line: 2026-12-12 09:00:00 (offset +60 min)
+at 100000000 wall 1797062400000 off 60 front code "Visual Studio Code"
+# local time of this line: 2026-12-12 09:00:00 (offset +60 min)
+at 100000000 wall 1797062400000 off 60 input
+# spotify starts to play sound, with no input
+# local time of this line: 2026-12-12 09:08:00 (offset +60 min)
+at 100480000 wall 1797062880000 off 60 sound 0.4 1 speakers spotify
+# the sound stops
+# local time of this line: 2026-12-12 09:12:00 (offset +60 min)
+at 100720000 wall 1797063120000 off 60 sound 0 0 speakers
+expect:
+screen 2026-12-12 540
+screen_row 2026-12-12T09:00:00+01:00 2026-12-12T09:05:00+01:00
+screen_row 2026-12-12T09:08:00+01:00 2026-12-12T09:12:00+01:00
+app_row code 2026-12-12T09:00:00+01:00 2026-12-12T09:05:00+01:00
+app_secs 2026-12-12 code 300

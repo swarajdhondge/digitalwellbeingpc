@@ -1,0 +1,149 @@
+#!/bin/sh
+# Put the Pulse 3.0.0 files on a GitHub release page.
+#   sh tools/release/publish --repo OWNER/NAME <final folder> [--publish] [--tag v3.0.0] [--pubkey-file FILE] [--no-guard-check]
+# <final folder> holds windows/ mac/ linux/ (each with its SHA256SUMS.txt), as the release build leaves them.
+# Without --publish: checks everything, then makes the release as a DRAFT with the assets (nobody sees it, it is not "latest").
+# With --publish: makes the draft if it is missing, checks that its assets are exactly the list, then publishes it as latest.
+# Checks before anything is sent: every SHA256SUMS.txt matches; every.sig is a good Ed25519 signature (version text, a line end,
+# the file) for the public key (PULSE_UPDATE_PUBKEY, or --pubkey-file, or <final>/../PULSE_UPDATE_PUBKEY.txt). The MSIX never goes on
+# the release (Store only). Before --publish the script also checks that the repo's release.yml ignores v3 tags (so the 2.x build does
+# not start); --no-guard-check skips that (only for the rehearsal's first run).
+# Needs: gh (logged in), openssl, xxd, shasum, curl.
+set -eu
+
+REPO=""; FINAL=""; PUBLISH=0; TAG="v3.0.0"; PUBFILE=""; GUARD=1
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --repo) REPO="${2:-}"; shift 2 ;;
+        --publish) PUBLISH=1; shift ;;
+        --tag) TAG="${2:-}"; shift 2 ;;
+        --pubkey-file) PUBFILE="${2:-}"; shift 2 ;;
+        --no-guard-check) GUARD=0; shift ;;
+        -*) echo "error: unknown option $1" >&2; exit 2 ;;
+        *) FINAL="$1"; shift ;;
+    esac
+done
+[ -n "$REPO" ] && [ -n "$FINAL" ] || { echo "usage: sh tools/release/publish --repo OWNER/NAME <final folder> [--publish] [--tag v3.0.0]" >&2; exit 2; }
+[ -d "$FINAL/windows" ] && [ -d "$FINAL/mac" ] && [ -d "$FINAL/linux" ] || { echo "error: $FINAL needs windows, mac and linux folders" >&2; exit 1; }
+VERSION="${TAG#v}"
+for c in gh openssl xxd shasum curl; do command -v "$c" >/dev/null 2>&1 || { echo "error: $c is not installed" >&2; exit 1; }; done
+
+if [ -n "${PULSE_UPDATE_PUBKEY:-}" ]; then PUB="$PULSE_UPDATE_PUBKEY"
+elif [ -n "$PUBFILE" ]; then PUB="$(tr -d ' \n\r' < "$PUBFILE")"
+else PUB="$(tr -d ' \n\r' < "$FINAL/../PULSE_UPDATE_PUBKEY.txt")"; fi
+case "$PUB" in *[!0-9a-f]*|"") echo "error: the public key is not 64 lowercase hex digits" >&2; exit 1 ;; esac
+[ "${#PUB}" = 64 ] || { echo "error: the public key is not 64 hex digits" >&2; exit 1; }
+
+# The assets: path under the final folder. The MSIX (Pulse-*-x64.msix) is deliberately not here.
+ASSETS="
+windows/DigitalWellbeingPC-win-Setup.exe
+windows/DigitalWellbeingPC-$VERSION-full.nupkg
+windows/DigitalWellbeingPC-$VERSION-full.nupkg.sig
+windows/releases.win.json
+windows/RELEASES
+windows/DigitalWellbeingPC-$VERSION-syswin-full.tar
+windows/DigitalWellbeingPC-$VERSION-syswin-full.tar.sig
+windows/releases.syswin.json
+windows/Pulse-full.msi
+mac/Pulse-$VERSION.dmg
+mac/DigitalWellbeingPC-$VERSION-osx-full.nupkg
+mac/DigitalWellbeingPC-$VERSION-osx-full.nupkg.sig
+mac/releases.osx.json
+mac/RELEASES-osx
+linux/pulse_${VERSION}_amd64.deb
+linux/pulse_${VERSION}_arm64.deb
+linux/pulse-$VERSION-1.x86_64.rpm
+linux/pulse-$VERSION-1.aarch64.rpm
+"
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT INT TERM
+
+# 1. Checksums: every folder's SHA256SUMS.txt must match its files, and every asset must be in one of them.
+for d in windows mac linux; do
+    ( cd "$FINAL/$d" && shasum -a 256 -c SHA256SUMS.txt >/dev/null ) || { echo "error: $d/SHA256SUMS.txt does not match the files" >&2; exit 1; }
+done
+echo "checksums: ok"
+
+# 2. Assets exist, no duplicate names, and the signatures are good.
+: > "$WORK/names"
+for a in $ASSETS; do
+    [ -f "$FINAL/$a" ] || { echo "error: missing $a" >&2; exit 1; }
+    basename "$a" >> "$WORK/names"
+    d="$(dirname "$a")"; b="$(basename "$a")"
+    grep -q "  $b\$" "$FINAL/$d/SHA256SUMS.txt" || { echo "error: $b is not in $d/SHA256SUMS.txt" >&2; exit 1; }
+done
+[ -z "$(sort "$WORK/names" | uniq -d)" ] || { echo "error: two assets have the same name" >&2; exit 1; }
+{ printf '302a300506032b6570032100'; printf '%s' "$PUB"; } | xxd -r -p | openssl pkey -pubin -inform DER -outform PEM > "$WORK/pub.pem"
+for a in $ASSETS; do
+    case "$a" in *.sig) ;; *) continue ;; esac
+    f="$FINAL/${a%.sig}"
+    [ -f "$f" ] || { echo "error: $a has no file to check" >&2; exit 1; }
+    [ "$(wc -c < "$FINAL/$a" | tr -d ' ')" = 64 ] || { echo "error: $a is not 64 bytes" >&2; exit 1; }
+    { printf '%s\n' "$VERSION"; cat "$f"; } > "$WORK/message"
+    openssl pkeyutl -verify -rawin -pubin -inkey "$WORK/pub.pem" -in "$WORK/message" -sigfile "$FINAL/$a" >/dev/null 2>&1 \
+        || { echo "error: $a is NOT a good signature for the public key. Nothing was sent." >&2; exit 1; }
+done
+# every package a feed names must have its.sig
+for a in $ASSETS; do
+    case "$a" in *.nupkg|*.tar) grep -qx "$(basename "$a").sig" "$WORK/names" || { echo "error: $a has no .sig" >&2; exit 1; } ;; esac
+done
+echo "signatures: ok (key ${PUB%????????????????????????????????????????????????????????})..."
+
+# 3. One SHA256SUMS.txt for the release page (the three folder lists, without the MSIX).
+for d in windows mac linux; do cat "$FINAL/$d/SHA256SUMS.txt"; done | grep -v '\.msix$' | sort -k2 > "$WORK/SHA256SUMS.txt"
+[ "$(wc -l < "$WORK/SHA256SUMS.txt" | tr -d ' ')" = "$(wc -l < "$WORK/names" | tr -d ' ')" ] || { echo "error: SHA256SUMS.txt lists a different number of files than the asset list" >&2; exit 1; }
+
+cat > "$WORK/notes.md" <<EOF
+# Pulse $VERSION
+
+Pulse for Windows, macOS and Linux, with new screens. Free, no account, your data stays on your PC. Pulse 2.x users: Pulse updates itself to 3.0 and copies your history; the 2.x folder is never changed (see the README, "If you used Pulse 2.x").
+
+Check a file with \`SHA256SUMS.txt\` (the README says how).
+
+## Windows 10 and 11
+- **DigitalWellbeingPC-win-Setup.exe**: the light version for you only. No admin rights. It updates itself.
+- **Pulse-full.msi**: the full version for the whole PC. Needs admin rights and runs one service so that an admin can lock limits.
+- Both are not code-signed: Windows may say "Windows protected your PC". Choose **More info**, then **Run anyway**.
+- The Microsoft Store version (light, signed by Microsoft) is installed from the Store.
+
+## macOS 13 or newer
+- **Pulse-$VERSION.dmg** (Apple silicon and Intel). The app is not notarized. Drag Pulse to Applications and open it. macOS says it could not verify Pulse: click Done, then in System Settings > Privacy & Security next to "Pulse was blocked" choose **Open Anyway**, and again **Open Anyway**. You do this once.
+
+## Linux
+- **.deb** (Ubuntu 22.04+, Debian 12+) and **.rpm** (Fedora 40+). Not for RHEL, AlmaLinux or Rocky.
+- The arm64 packages need Ubuntu 24.04 or newer.
+- The packages install the light version. For the full version run \`sudo /opt/pulse/pulse-full on\`.
+- Linux does not update itself: Settings shows "Update available" and opens this page.
+
+The other files (\`.nupkg\`, \`.sig\`, \`.json\`, \`RELEASES\`, \`.tar\`) are for the updater. Do not download them by hand.
+EOF
+
+ARGS=""
+for a in $ASSETS; do ARGS="$ARGS $FINAL/$a"; done
+
+# 4. The draft (made once; an existing draft is checked, never changed).
+STATE="$(gh release view "$TAG" --repo "$REPO" --json isDraft -q .isDraft 2>/dev/null || echo none)"
+case "$STATE" in
+    true) echo "draft $TAG exists: it is checked, not changed" ;;
+    false) echo "error: release $TAG is already published on $REPO. Nothing done." >&2; exit 1 ;;
+    *)
+        # shellcheck disable=SC2086
+        gh release create "$TAG" --repo "$REPO" --draft --title "Pulse $VERSION" --notes-file "$WORK/notes.md" $ARGS "$WORK/SHA256SUMS.txt"
+        echo "draft $TAG made on $REPO" ;;
+esac
+
+# 5. The draft's assets must be exactly the list.
+{ cat "$WORK/names"; echo SHA256SUMS.txt; } | sort > "$WORK/want"
+gh release view "$TAG" --repo "$REPO" --json assets -q '.assets[].name' | sort > "$WORK/have"
+cmp -s "$WORK/want" "$WORK/have" || { echo "error: the draft's assets are not the list. Difference (want vs have):" >&2; diff "$WORK/want" "$WORK/have" >&2 || true; exit 1; }
+echo "draft assets: exactly the list ($(wc -l < "$WORK/want" | tr -d ' ') files)"
+
+[ "$PUBLISH" = 1 ] || { echo "Draft only. Run again with --publish to make it the latest release."; exit 0; }
+
+# 6. Publish. The tag is made now, so first check that the 2.x build ignores it.
+if [ "$GUARD" = 1 ]; then
+    gh api "repos/$REPO/contents/.github/workflows/release.yml" -H "Accept: application/vnd.github.raw" 2>/dev/null | grep -q "'!v3\.\*'" \
+        || { echo "error: release.yml on $REPO does not ignore v3 tags yet (patch: tools/release/release-yml-guard.patch). Not published." >&2; exit 1; }
+fi
+gh release edit "$TAG" --repo "$REPO" --draft=false --latest
+echo "published $TAG on $REPO as latest"

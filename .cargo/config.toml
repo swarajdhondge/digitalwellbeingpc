@@ -1,0 +1,4 @@
+# Windows only: link the C runtime into the program, so it needs no vcruntime140.dll beside it.
+# Without this the MSVC target needs the Visual C++ redistributable on the machine.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

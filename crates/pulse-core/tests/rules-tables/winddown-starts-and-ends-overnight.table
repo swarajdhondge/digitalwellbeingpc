@@ -1,0 +1,18 @@
+# Rules table (format version 1). Read tests/rules-tables/README.md.
+table: winddown-starts-and-ends-overnight
+about: Wind-down 21:00 to 07:00: the alert (notice and cue) comes at 21:00 and clears at 07:00 the next day.
+vs_2x: A5: 2.x checks every 30 s, so both come up to 30 s later (old_window). Window wraps past midnight.
+start_mono: 1075000000
+start_wall: 1797105000000
+start_off: 60
+until_mono: 1112200000
+# The body holds today's screen time (WindDown_SummaryToday): 10 minutes since 20:50.
+events:
+call 1075000000 winddown.set enabled=1
+at 1075000000 wall 1797105000000 off 60 front code "Visual Studio Code"
+repeat 1075000000 1112200000 240000 input
+expect:
+alert 2026-12-12T21:00:00+01:00 winddown WindDown_NotifyBody settings toast summary_hours=0 summary_minutes=10
+clear 2026-12-13T07:00:00+01:00 winddown rule_ended
+old_window alert winddown 2026-12-12T21:00:00+01:00 2026-12-12T21:00:30+01:00
+old_window clear winddown 2026-12-13T07:00:00+01:00 2026-12-13T07:00:30+01:00

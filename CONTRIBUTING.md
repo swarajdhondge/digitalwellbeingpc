@@ -7,39 +7,38 @@ By contributing you agree your work is licensed under [GPL-3.0](LICENSE) and you
 
 ## Setup
 
-Requires the [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0) and Windows 10 (17763+) or 11.
+Requires the Rust toolchain in [`rust-toolchain.toml`](rust-toolchain.toml) and, on Linux, a few development packages.
+The steps for each system are in [BUILDING.md](BUILDING.md).
 
-```powershell
-dotnet run --project digital-wellbeing-app               # run the app
-dotnet test digital-wellbeing-app/Tests/Tests.csproj     # unit tests (must pass)
-dotnet run --project pulse-cli -- today                  # run the command-line tool
-dotnet test pulse-cli/Tests/pulse-cli.Tests.csproj       # its tests (must pass)
+```sh
+cargo build --release --locked      # build every program
+cargo test --workspace --locked     # the tests (must pass)
 ```
 
-`UITests/` holds FlaUI tests that drive the real app and need an interactive desktop. What is tested, where and
-when is in [TESTING.md](TESTING.md).
-
-If your antivirus quarantines the freshly built, unsigned exe, run it from your IDE or exclude
-the build folder.
+What is tested, where and when is in [TESTING.md](TESTING.md).
 
 ## Layout
 
 | Path | What it is |
 |---|---|
-| `digital-wellbeing-app/` | WPF app (MVVM: `Views/`, `ViewModels/`, `Models/`; tracking in `CoreLogic/`; data and logic in `Services/`; Win32 interop in `Platform/Windows/`) |
-| `digital-wellbeing-app/Tests/` | xUnit tests: `Tests/<Area>/<ClassUnderTest>Tests.cs`, mirroring the source folders |
-| `pulse-cli/` | `pulse` command-line tool. Reads the app's data; links the app's data, report and formatting code instead of copying it |
-| `pulse-cli/Tests/` | xUnit tests for the command-line tool |
-| `UITests/` | FlaUI UI and soak tests |
-| `tools/` | Dev tools: `FixtureSeeder` (demo data) and `ReadmeMedia` (README screenshots and demo video) |
-| `scripts/sandbox/` | Windows Sandbox release checks (see [TESTING.md](TESTING.md)) |
+| `crates/pulse-core/` | The rules and the counting: screen time, limits, breaks, focus, bedtime, insights, reports. No system calls |
+| `crates/pulse-store/` | The data file: the encrypted database, the import of Pulse 2.x data, backups |
+| `crates/pulse-service/` | The service: the one local door that every screen, the command line and AI apps use |
+| `crates/pulse-helper/` | The small helper that runs for each signed-in user: alerts, tray, front window |
+| `crates/pulse-shell/` | The window (a system web view with pages in plain HTML, CSS and JavaScript) |
+| `crates/pulse-cli/` | The `pulse` command-line tool and the MCP server |
+| `crates/pulse-sys-*` | The system part for Windows, macOS and Linux |
+| `crates/pulse-update/`, `pulse-http/`, `pulse-link*/`, `pulse-types/`, `pulse-texts/` | Updates, the one HTTPS client, linking PCs, shared types, the words of the app |
+| `texts/` | The words of the app, one JSON file per language |
+| `spec/` | The door, the data format and the insight rules |
+| `installer/` | Packaging for each system |
 
 ## Pull requests
 
 1. Open or find an issue first for anything bigger than a small fix.
 2. Keep each PR to **one** change. Unrelated refactors, renames, formatting sweeps and features go in separate PRs.
 3. Add or update a test that fails without your change.
-4. **Test it yourself and show it.** Run the unit tests and use the change in the running app. In the PR,
+4. **Test it yourself and show it.** Run the tests and use the change in the running app. In the PR,
    list what you ran and what you saw, with a screenshot for UI changes. PRs without this are closed.
 5. CI must be green.
 6. Use a [Conventional Commits](https://www.conventionalcommits.org/) title, e.g. `fix: stop counting the desktop as File Explorer`.
@@ -59,14 +58,21 @@ PRs that are large, unfocused or clearly unreviewed may be closed with a request
 
 ## Translations
 
-All UI text lives in `digital-wellbeing-app/Properties/Strings.resx` (English). To add a language:
+All app text lives in `texts/`, one JSON file per language: `texts/en.json` is English and the other files are
+named by language tag (`de`, `es`, `pt-BR`, `zh-Hans` and so on). Each file is one flat object of `"Key": "text"`.
 
-1. Copy it to `Strings.<culture>.resx` in the same folder, using a .NET culture name such as `zh-Hans`, `es`, `pt-BR` or `ja`.
-2. Translate only the `<value>` text. Keep the keys and any `{0}` placeholders; you may change a date pattern after the colon, e.g. `{0:dddd, d. MMMM}`. Remove keys you haven't translated; they fall back to English.
-3. Run the app, pick the language in **Settings → Appearance → Language**, restart Pulse, and check every page for cut-off or overlapping text. Add screenshots to the PR.
+To fix a translation, edit the text in that language's file and keep the key and any `{0}` placeholders.
 
-`dotnet test` checks that translations use known keys and keep every placeholder. New text in code goes into
-`Strings.resx` and is read with `{l:Loc Key}` in XAML or `Loc.Get("Key")` / `Loc.Format("Key", ...)` in C#.
+To add a language:
+
+1. Copy `texts/en.json` to `texts/<tag>.json`, using a language tag such as `ko`, `pt-BR` or `zh-Hans`, and translate only the values.
+   Keep the keys and every `{0}` placeholder.
+2. Add the tag to `LANGUAGES` and the file to `FILES` in `crates/pulse-texts/src/lib.rs`.
+3. Run `cargo test -p pulse-texts --locked`. It checks that the file uses known keys and keeps every placeholder.
+   A key you leave out falls back to English, but the test fails unless that key is listed in `texts/untranslated.txt`.
+4. Run the app, pick the language in Settings, and check every page for cut-off or overlapping text. Add screenshots to the PR.
+
+New text in code goes into `texts/en.json` first. The test fails on a key that code uses and English lacks.
 
 ## Bugs and security
 

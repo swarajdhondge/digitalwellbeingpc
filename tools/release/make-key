@@ -1,0 +1,42 @@
+#!/bin/sh
+# Make the release signing key (card). Run it ONCE, yourself.
+#   sh tools/release/make-key <backup file>
+# It makes one Ed25519 key, puts it in the login Keychain, writes an encrypted backup file and prints ONLY the public key.
+# The backup is encrypted with `age` and a passphrase that you type twice (age asks; nothing is shown). Keep the backup file and
+# the passphrase offline, in two different places. Never put either on GitHub, in CI or in a cloud.
+# Test mode: KEYCHAIN=<file> (a throwaway keychain) and BACKUP_RECIPIENT=<age public key> (no passphrase prompt).
+set -eu
+HERE="$(cd "$(dirname "$0")" && pwd)"
+. "$HERE/common.sh"
+need security; need openssl; need age; need xxd
+
+[ $# -eq 1 ] || { echo "usage: sh tools/release/make-key <backup file>" >&2; exit 2; }
+BACKUP="$1"
+[ ! -e "$BACKUP" ] || { echo "error: $BACKUP exists. Nothing was changed." >&2; exit 1; }
+if keychain_has_key; then
+    echo "error: the keychain already holds a release key. Nothing was changed." >&2
+    exit 1
+fi
+
+SEED="$(openssl rand -hex 32)"
+is_seed "$SEED" || { echo "error: the random source gave no key" >&2; exit 1; }
+PUBLIC="$(seed_public "$SEED")"
+
+# The backup first: if it fails, the keychain is not touched.
+umask 077
+if [ -n "${BACKUP_RECIPIENT:-}" ]; then
+    printf 'pulse-release-key 1\npublic=%s\nseed=%s\n' "$PUBLIC" "$SEED" | age -a -r "$BACKUP_RECIPIENT" -o "$BACKUP"
+else
+    echo "Type a passphrase for the backup file. Use a long one: 5 or more random words." >&2
+    printf 'pulse-release-key 1\npublic=%s\nseed=%s\n' "$PUBLIC" "$SEED" | age -a -p -o "$BACKUP"
+fi
+[ -s "$BACKUP" ] || { echo "error: the backup file is empty. The keychain was not changed." >&2; exit 1; }
+
+keychain_store "$SEED" || { echo "error: the keychain refused the key. The backup file $BACKUP is of an unused key: do not keep it." >&2; exit 1; }
+# Read it back: the key in the keychain must make the same public key.
+BACK="$(keychain_seed)"
+[ "$(seed_public "$BACK")" = "$PUBLIC" ] || { echo "error: the key read back from the keychain is not the one that was made" >&2; exit 1; }
+
+echo "Release key made. Backup: $BACKUP" >&2
+echo "Public key (the build variable PULSE_UPDATE_PUBKEY):" >&2
+echo "$PUBLIC"

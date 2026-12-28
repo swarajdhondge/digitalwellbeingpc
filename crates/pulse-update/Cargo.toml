@@ -1,0 +1,33 @@
+[package]
+name = "pulse-update"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+# The updater of Pulse: the feed, the schedule, the version, the Velopack hooks, the uninstall plan.
+# No outside library beyond `serde`, `serde_json` and `ed25519-dalek`: the SHA-256 of a package is written here (src/sha256.rs), and the
+# real work of an update is done by the program `Update.exe` of Velopack, which this crate only starts.
+[features]
+# A development build: the test feed (`PULSE_TEST_MODE` + `PULSE_TEST_UPDATE_FEED`) and the uninstall choice of a test
+# (`PULSE_TEST_UNINSTALL_CHOICE`) work. A release build has neither (rows 232 and 233).
+dev-feed = []
+
+[dependencies]
+pulse-types = { path = "../pulse-types" }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+# Ed25519 (RFC 8032) for the signed updates of the full install . The same crate and
+# version as pulse-link: no new library. Only the check is in the service; the signing is the tool `pulse-sign`.
+ed25519-dalek = "3.0.0"
+
+# The tool that signs an update package. It needs the PRIVATE key (a file that is never in git); the service never has it.
+[[bin]]
+name = "pulse-sign"
+path = "src/bin/pulse-sign.rs"
+
+# Raw C bindings only: clearing the inherit flag of the standard handles before a start (src/detach.rs).
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Console"] }

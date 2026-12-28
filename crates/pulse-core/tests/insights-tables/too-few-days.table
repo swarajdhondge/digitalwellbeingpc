@@ -1,0 +1,8 @@
+# Insights table (format version 1). Read tests/insights-tables/README.md.
+table: too-few-days
+about: A week with screen time on 2 days only gives nothing at all.
+monday: 20794
+events:
+day 0..1 screen=500m
+expect:
+week none

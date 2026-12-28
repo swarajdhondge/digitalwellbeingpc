@@ -1,0 +1,28 @@
+#!/bin/sh
+# Make the release files of the FULL install (system mode, the MSI on Windows) from one tar file of the program files (update.sh of the full install).
+#   sh tools/release/make-system-feed <syswin|sysosx> <version> <tar or zip file of the program files> <out folder>
+# It writes into <out folder>:
+#   DigitalWellbeingPC-<version>-<channel>-full.tar         the package (a copy of the file; `pulse-service --apply-update` unpacks it with tar)
+#   DigitalWellbeingPC-<version>-<channel>-full.tar.sig     the Ed25519 signature (tools/release/sign: the Keychain key)
+#   releases.<channel>.json                                  the feed that the service reads (the same JSON as the feed of the light version)
+# Put the three files on the release page with the files of the light version. The channel word has no hyphen (the version is read before it).
+# Test mode: KEYCHAIN=<file> (as for sign). Needs shasum.
+set -eu
+HERE="$(cd "$(dirname "$0")" && pwd)"
+[ $# -eq 4 ] || { echo "usage: sh tools/release/make-system-feed <syswin|sysosx> <version> <tar file> <out folder>" >&2; exit 2; }
+CHANNEL="$1"; VERSION="$2"; SRC="$3"; OUT="$4"
+case "$CHANNEL" in syswin|sysosx) ;; *) echo "error: the channel is syswin or sysosx" >&2; exit 1 ;; esac
+case "$VERSION" in
+    ""|*[!0-9A-Za-z.+-]*) echo "error: the version $VERSION is not a version text (letters, digits, . + - only)" >&2; exit 1 ;;
+esac
+[ -f "$SRC" ] || { echo "error: $SRC is not a file" >&2; exit 1; }
+[ -d "$OUT" ] || { echo "error: $OUT is not a folder" >&2; exit 1; }
+NAME="DigitalWellbeingPC-$VERSION-$CHANNEL-full.tar"
+FEED="releases.$CHANNEL.json"
+[ ! -e "$OUT/$NAME" ] && [ ! -e "$OUT/$NAME.sig" ] && [ ! -e "$OUT/$FEED" ] || { echo "error: a file of this release is in $OUT already: not overwritten" >&2; exit 1; }
+cp "$SRC" "$OUT/$NAME"
+SIZE="$(wc -c < "$OUT/$NAME" | tr -d ' ')"
+SHA="$(shasum -a 256 "$OUT/$NAME" | cut -d' ' -f1)"
+sh "$HERE/sign" "$OUT/$NAME" "$VERSION"
+printf '{"Assets":[{"PackageId":"DigitalWellbeingPC","Version":"%s","Type":"Full","FileName":"%s","SHA1":"","SHA256":"%s","Size":%s}]}\n' "$VERSION" "$NAME" "$SHA" "$SIZE" > "$OUT/$FEED"
+echo "Wrote $NAME, $NAME.sig and $FEED in $OUT" >&2

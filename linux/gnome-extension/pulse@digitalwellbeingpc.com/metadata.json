@@ -1,0 +1,6 @@
+{
+  "uuid": "pulse@digitalwellbeingpc.com",
+  "name": "Pulse add-on",
+  "description": "Tells the Pulse helper of the same user which app is in front and whether it is full screen, and minimizes an app when the helper asks. It sends the app id only.",
+  "shell-version": ["46"]
+}

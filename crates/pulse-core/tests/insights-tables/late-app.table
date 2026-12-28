@@ -1,0 +1,15 @@
+# Insights table (format version 1). Read tests/insights-tables/README.md.
+table: late-app
+about: The app with the most time after 21:00 (75 minutes on 2 days) gives the block insight with a window; time at 10:00 does not count.
+monday: 20794
+events:
+name gamma Gamma
+name alpha Alpha
+day 0..3 screen=120m
+approw 0 22:00 40m gamma
+approw 1 21:30 35m gamma
+approw 1 10:00 120m alpha
+approw 2 23:00 20m alpha
+expect:
+finding late_app app=Gamma minutes=75 time=21:00 days=2
+plan block_window app=gamma

@@ -1,0 +1,40 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/pulse-types",
+    "crates/pulse-texts",
+    "crates/pulse-core",
+    "crates/pulse-store",
+    "crates/pulse-link",
+    "crates/pulse-sys",
+    "crates/pulse-sys-windows",
+    "crates/pulse-sys-macos",
+    "crates/pulse-sys-linux",
+    "crates/pulse-service",
+    "crates/pulse-door-client",
+    "crates/pulse-helper",
+    "crates/pulse-cli",
+    "crates/pulse-shell",
+    "crates/pulse-update",
+    "crates/pulse-link-ways",
+    "crates/pulse-http",
+]
+
+# The private server (and later) is its own workspace in private/server, with its own Cargo.lock.
+exclude = ["private"]
+
+[workspace.package]
+version = "3.0.0"
+edition = "2024"
+publish = false
+
+[workspace.lints.rust]
+warnings = "deny"
+unsafe_op_in_unsafe_fn = "deny"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true

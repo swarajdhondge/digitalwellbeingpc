@@ -1,0 +1,21 @@
+# Rules table (format version 1). Read tests/rules-tables/README.md.
+table: focus-heartbeat-and-crash-recovery
+about: The service dies in a session of 60 minutes: the row is noted every 60 s; at the next start it is closed at the last note, not completed.
+vs_2x: 2.x: heartbeat 60 s and RecoverOrphanedSessions (tests RecoverOrphanedSessions_EndsAtLastHeartbeat_NotPlannedDuration). Pulse 3 repairs every open row.
+start_mono: 1036000000
+start_wall: 1797066000000
+start_off: 60
+until_mono: 1036720000
+log_notes: on
+crash_mono: 1036150000
+restart_mono: 1036600000
+restart_wall: 1797066600000
+restart_off: 60
+events:
+at 1035990000 wall 1797065990000 off 60 front code "Visual Studio Code"
+call 1036000000 focus.start minutes=60
+repeat 1036000000 1036720000 240000 input
+expect:
+focus_note 2026-12-12T10:01:00+01:00 warnings=0 overrides=0
+focus_note 2026-12-12T10:02:00+01:00 warnings=0 overrides=0
+focus_row 2026-12-12T10:00:00+01:00 2026-12-12T10:02:00+01:00 planned=60 level=0 completed=0 warnings=0 overrides=0 crash

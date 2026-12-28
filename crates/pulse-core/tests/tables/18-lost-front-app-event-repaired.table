@@ -1,0 +1,32 @@
+# Counting table (format version 1). Read tests/tables/README.md.
+table: 18-lost-front-app-event-repaired
+about: A shell window ends the app row and the event for the real app is lost: the safety check opens the row again.
+tolerance_ms: 0
+vs_2x: A13: 2.x repairs after 1 s, Pulse 3 after 5 s (the app row starts up to 4 s later); the screen total is the same
+# core starts at local 2026-12-12 10:00:00
+start_mono: 100000000
+start_wall: 1797066000000
+start_off: 60
+# the core stops at local 2026-12-12 10:20:00
+until_mono: 101200000
+timer: on
+events:
+# Old test Tick_RecoversForegroundApp_WhenSessionWasEndedByShellWindow: the hook sees the app, then a shell window that ends the
+# session; nothing follows because the app is in front already. The tick finds the app again (AppUsageTracker.cs:337-361).
+# 2.x does this at its next 1 s tick. Pulse 3 asks every 5 s while no app row is open (constant SAFETY_CHECK_INTERVAL_MS):
+# the row opens at 10:10:05, so 4 s of app time are lost against 2.x.
+# The second event at 10:10:00 is lost (!lost): the real front app stays code.
+# local time of this line: 2026-12-12 10:00:00 (offset +60 min)
+at 100000000 wall 1797066000000 off 60 front code "Visual Studio Code"
+# explorer task switcher host: nothing trackable
+# local time of this line: 2026-12-12 10:10:00 (offset +60 min)
+at 100600000 wall 1797066600000 off 60 front none
+# the app is in front again, but this event is lost
+# local time of this line: 2026-12-12 10:10:00 (offset +60 min)
+at 100600000 wall 1797066600000 off 60 front code "Visual Studio Code"  !lost
+expect:
+screen 2026-12-12 1200
+screen_row 2026-12-12T10:00:00+01:00 2026-12-12T10:20:00+01:00
+app_row code 2026-12-12T10:00:00+01:00 2026-12-12T10:10:00+01:00
+app_row code 2026-12-12T10:10:05+01:00 2026-12-12T10:20:00+01:00
+app_secs 2026-12-12 code 1195

@@ -1,0 +1,15 @@
+# Rules table (format version 1). Read tests/rules-tables/README.md.
+table: breaks-fires-once-and-stays-pending
+about: Break reminder every 20 minutes: one alert at 20 minutes; while it is pending no second alert comes.
+vs_2x: A5: 2.x checks every 30 s and fires at the first check after 20 minutes (old_window). Test Evaluate_ActiveAfterInterval_FiresOnceAndStaysPending.
+start_mono: 1036000000
+start_wall: 1797066000000
+start_off: 60
+until_mono: 1039600000
+events:
+call 1036000000 break.set enabled=1 interval=20
+at 1036000000 wall 1797066000000 off 60 front code "Visual Studio Code"
+repeat 1036000000 1039600000 240000 input
+expect:
+alert 2026-12-12T10:20:00+01:00 break Break_FollowRule break_overlay toast
+old_window alert break 2026-12-12T10:20:00+01:00 2026-12-12T10:20:30+01:00

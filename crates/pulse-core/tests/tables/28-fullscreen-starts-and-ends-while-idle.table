@@ -1,0 +1,42 @@
+# Counting table (format version 1). Read tests/tables/README.md.
+table: 28-fullscreen-starts-and-ends-while-idle
+about: The user is idle past 300 s. A full-screen video starts with no app switch and later ends: the safety check sees both.
+tolerance_ms: 0
+vs_2x: A13: 2.x sees the full-screen change at its next 1 s tick, Pulse 3 at the next 5 s check (up to 5 s per change)
+# core starts at local 2026-12-12 09:00:00
+start_mono: 100000000
+start_wall: 1797062400000
+start_off: 60
+# the core stops at local 2026-12-12 09:30:00
+until_mono: 101800000
+timer: on
+events:
+# Old rule: every tick, while idle > 300 s, reads the full-screen state of the front window (ActivityDetector.cs:60-97; ScreenTimeTracker.cs:241;
+# AppUsageTracker.cs:297). Screen time and the app row start again when it turns true and end when it turns false.
+# Pulse 3: the safety check (every 5 s, also while idle) carries the full-screen flag (n). The events of the
+# two changes are lost here: no app switch, no event. The checks are at 09:10:05 and 09:20:05; 2.x sees them at 09:10:02 and 09:20:02
+# (next 1 s tick), so the numbers differ by up to 5 s per change (is about the same 5 s check).
+# local time of this line: 2026-12-12 09:00:00 (offset +60 min)
+at 100000000 wall 1797062400000 off 60 front code "Visual Studio Code"
+# local time of this line: 2026-12-12 09:00:00 (offset +60 min)
+at 100000000 wall 1797062400000 off 60 input
+# the video goes full screen; no event
+# local time of this line: 2026-12-12 09:10:02 (offset +60 min)
+at 100602000 wall 1797063002000 off 60 front code "Visual Studio Code" fullscreen  !lost
+# the video leaves full screen; no event
+# local time of this line: 2026-12-12 09:20:02 (offset +60 min)
+at 101202000 wall 1797063602000 off 60 front code "Visual Studio Code"  !lost
+# the user returns
+# local time of this line: 2026-12-12 09:25:00 (offset +60 min)
+at 101500000 wall 1797063900000 off 60 input
+# local time of this line: 2026-12-12 09:28:00 (offset +60 min)
+at 101680000 wall 1797064080000 off 60 input
+expect:
+screen 2026-12-12 1200
+screen_row 2026-12-12T09:00:00+01:00 2026-12-12T09:05:00+01:00
+screen_row 2026-12-12T09:10:05+01:00 2026-12-12T09:20:05+01:00
+screen_row 2026-12-12T09:25:00+01:00 2026-12-12T09:30:00+01:00
+app_row code 2026-12-12T09:00:00+01:00 2026-12-12T09:05:00+01:00
+app_row code 2026-12-12T09:10:05+01:00 2026-12-12T09:20:05+01:00
+app_row code 2026-12-12T09:25:00+01:00 2026-12-12T09:30:00+01:00
+app_secs 2026-12-12 code 1200

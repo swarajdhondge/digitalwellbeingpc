@@ -1,0 +1,21 @@
+# Rules table (format version 1). Read tests/rules-tables/README.md.
+table: goal-once-a-day-then-new-day
+about: Reminder once a day: one alert on the first day; the new local day re-arms it and it fires again at the goal of the new day.
+vs_2x: A5: 2.x fires at a 60 s check. A new day re-arms the reminder (test Reminder_NewDay_IsDueAgain); today's time starts at 0 at midnight.
+start_mono: 1085500000
+start_wall: 1797115500000
+start_off: 60
+until_mono: 1088200000
+# The screen row is cut at midnight (data-format 4.4): the goal of the new day counts from 00:00:00.
+events:
+call 1085500000 goal.set minutes=10
+at 1085500000 wall 1797115500000 off 60 front code "Visual Studio Code"
+repeat 1085500000 1088200000 240000 input
+expect:
+save goal_last_reminder none
+save goal_last_reminder 2026-12-12T23:55:00.001+01:00
+alert 2026-12-12T23:55:00.001+01:00 goal Goal_ReachedBody today toast current_hours=0 current_minutes=10 goal_minutes=10
+clear 2026-12-13T00:05:00.001+01:00 goal expired
+save goal_last_reminder 2026-12-13T00:10:00.001+01:00
+alert 2026-12-13T00:10:00.001+01:00 goal Goal_ReachedBody today toast current_hours=0 current_minutes=10 goal_minutes=10
+clear 2026-12-13T00:20:00.001+01:00 goal expired

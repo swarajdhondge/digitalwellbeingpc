@@ -1,0 +1,36 @@
+# Counting table (format version 1). Read tests/tables/README.md.
+table: 17-silence-over-60-seconds
+about: The PC freezes or sleeps with no event for 330 s: screen time counts 1 s for it, the app row ends at the last input.
+tolerance_ms: 0
+vs_2x: same rule: 2.x counts a tick gap over 60 s as 1 s (screen) and ends the app row at the last tick (STT:236, AUT:302-315)
+# core starts at local 2026-12-12 09:00:00
+start_mono: 100000000
+start_wall: 1797062400000
+start_off: 60
+# the core stops at local 2026-12-12 09:06:10
+until_mono: 100370000
+timer: off
+events:
+# Old rule, screen time: a tick gap over 60 s counts as one tick, 1 s (ScreenTimeTracker.cs:44,:236).
+# Old rule, app time: a tick gap over 60 s closes the session at the last tick and starts a new one now; the gap is not credited
+# (AppUsageTracker.cs:25,:302-315). Tests that fix the numbers: ScreenTime_ForwardClockJump_CreditsOneTickNotTheJump (1 s) and
+# AppUsage_ForwardClockJump_IsNotCreditedToTheRunningApp (the rows before and after, nothing for the gap).
+# Pulse 3 keeps the rule (n): the monotonic clock counts sleep and the service wakes the core every 10 s while
+# a row is open, so more than 60 s between two inputs is a freeze or a sleep that no event told of. The timer is off here, as in a freeze.
+# The last input before the gap is the sound sample at 09:00:40; the next input is the front app event at 09:05:40.
+# local time of this line: 2026-12-12 09:00:00 (offset +60 min)
+at 100000000 wall 1797062400000 off 60 front code "Visual Studio Code"
+# the last input before the silence
+# local time of this line: 2026-12-12 09:00:40 (offset +60 min)
+at 100040000 wall 1797062440000 off 60 sound 0 0 speakers
+# the first input after the silence
+# local time of this line: 2026-12-12 09:05:40 (offset +60 min)
+at 100340000 wall 1797062740000 off 60 front chrome "Google Chrome"
+expect:
+screen 2026-12-12 71
+screen_row 2026-12-12T09:00:00+01:00 2026-12-12T09:00:41+01:00 clock
+screen_row 2026-12-12T09:05:40+01:00 2026-12-12T09:06:10+01:00
+app_row code 2026-12-12T09:00:00+01:00 2026-12-12T09:00:40+01:00 clock
+app_row chrome 2026-12-12T09:05:40+01:00 2026-12-12T09:06:10+01:00
+app_secs 2026-12-12 code 40
+app_secs 2026-12-12 chrome 30

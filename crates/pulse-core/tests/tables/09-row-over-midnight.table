@@ -1,0 +1,27 @@
+# Counting table (format version 1). Read tests/tables/README.md.
+table: 09-row-over-midnight
+about: One app is in front from 23:50:00 to 00:10:00: both the app row and the screen row are cut at exact local midnight.
+tolerance_ms: 0
+vs_2x: same numbers; the screen total of 2.x is up to 1 s lower at the stop
+# core starts at local 2026-12-12 23:50:00
+start_mono: 100000000
+start_wall: 1797115800000
+start_off: 60
+# the core stops at local 2026-12-13 00:10:00
+until_mono: 101200000
+timer: on
+events:
+# Old rules: the app session is cut at exact local midnight in a loop (AppUsageTracker.cs:223-235; test AppUsageTracker_Rollover_CutsAtExactMidnight);
+# the screen time of the part before midnight goes to the old day (ScreenTimeTracker.cs:247-255; test ScreenTimeTracker_Rollover_PersistsFinalSecondsToPreviousDay).
+# Pulse 3 (data-format 4.4) cuts the screen row too, so each day has its own row; the totals are the same.
+# local time of this line: 2026-12-12 23:50:00 (offset +60 min)
+at 100000000 wall 1797115800000 off 60 front code "Visual Studio Code"
+expect:
+screen 2026-12-12 600
+screen 2026-12-13 600
+screen_row 2026-12-12T23:50:00+01:00 2026-12-13T00:00:00+01:00
+screen_row 2026-12-13T00:00:00+01:00 2026-12-13T00:10:00+01:00
+app_row code 2026-12-12T23:50:00+01:00 2026-12-13T00:00:00+01:00
+app_row code 2026-12-13T00:00:00+01:00 2026-12-13T00:10:00+01:00
+app_secs 2026-12-12 code 600
+app_secs 2026-12-13 code 600

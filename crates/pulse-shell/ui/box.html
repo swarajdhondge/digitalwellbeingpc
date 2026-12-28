@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pulse</title>
+<link rel="stylesheet" href="box.css">
+</head>
+<body>
+<!-- The locked box of the dashboards. The frame holds the dashboard of the person: sandboxed with scripts only, so it has an
+     empty origin; it gets no network from the policy of its page, and it reaches the door only through box.js. -->
+<iframe id="dash" title="Dashboard" sandbox="allow-scripts"></iframe>
+<button id="back" type="button" class="back"></button>
+<script src="box.js"></script>
+</body>
+</html>

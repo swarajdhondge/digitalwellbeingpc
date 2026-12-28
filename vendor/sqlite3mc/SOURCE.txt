@@ -1,0 +1,29 @@
+SQLite3 Multiple Ciphers, amalgamation, unchanged.
+
+Version:   SQLite3 Multiple Ciphers 2.8.0 (release date 2026-12-10), with SQLite 3.54.1
+Release:   https://github.com/utelle/SQLite3MultipleCiphers/releases/tag/v2.8.0
+Archive:   https://github.com/utelle/SQLite3MultipleCiphers/releases/download/v2.8.0/sqlite3mc-2.8.0-sqlite-3.54.1-amalgamation.zip
+Archive SHA-256 (file sqlite3mc-2.8.0-sqlite-3.54.1-amalgamation.zip, 4,094,587 bytes):
+  426d5f6c1800f6da21bb2f6b8c1ec8f7cd219b48bc4d54319859e5c345444c0f
+Downloaded on 2026-12-13, inside the Mac build room, with curl.
+
+Files kept here (SHA-256 of each, as unpacked from the archive):
+  c4da88e0004855f7c081dd59c2fbbed4bfa8feadb4363339e5b6c58b78dbac19  sqlite3mc_amalgamation.c
+  d8c3397f0d21ab6b1ee178ab01128b305a5d132f79282e003408e16bffc286cf  sqlite3mc_amalgamation.h
+  51fbf3328a945ac010862ff0836776e4250943f285af77420eff81d1449427c7  UPSTREAM-README.md  (was README.md)
+Not kept: shell3mc_amalgamation.c, sqlite3.h, sqlite3ext.h (not used by the probe).
+
+Licence: MIT. Source: the header comment of sqlite3mc_amalgamation.c says
+"Copyright: (c) 2006-2026 Ulrich Telle, License: MIT". The third-party parts inside the file
+(libsodium, libaegis, ascon-c, Argon2, BearSSL, miniz, SQLite itself) keep their own notices,
+which are in the file text; SQLite itself is public domain. Per the data-format spec, the crate
+metadata of sqlite3mc-src says "MIT AND CC0-1.0 AND Unlicense AND (CC0-1.0 OR Apache-2.0)".
+The upstream LICENSE file was not fetched (only the room may download); the notices in the
+source file are complete enough for this probe. A product release must ship the upstream notices.
+
+How to check: run   shasum -a 256 sqlite3mc_amalgamation.c   and compare with the line above.
+
+Where it lives: this folder was probes/system-mode/vendor/ until card S1-1 (2026-12-13). It moved here unchanged (the
+SHA-256 sums above still hold) because two builds use it: crates/pulse-store/build.rs and the probe
+probes/system-mode/lockcheck/build.rs. Both compile this one file with the `cc` crate into a static library named
+`sqlite3`. probes/system-mode/room-build.sh copies this folder to ../vendor/ inside the room copy of the probe.

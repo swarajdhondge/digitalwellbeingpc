@@ -1,0 +1,31 @@
+{
+  "identifier": "main-window",
+  "description": "The main screen: the forwarder with the main screen list, the state of the door, the click target, the door events.",
+  "windows": ["main"],
+  "permissions": [
+    "allow-door",
+    "allow-door-state",
+    "allow-take-open-target",
+    "allow-window-control",
+    "allow-start-pulse",
+    "core:window:allow-start-dragging",
+    "allow-texts",
+    "allow-open-folder",
+    "allow-open-link",
+    "allow-data-size",
+    "allow-install-info",
+    "allow-data-action",
+    "allow-dashboard-prompt",
+    "allow-dashboard-add",
+    "allow-dashboard-apply",
+    "allow-dashboard-link-fetch",
+    "allow-dashboard-link-add",
+    "allow-dashboard-link-cancel",
+    "allow-account-open-page",
+    "allow-selftest-info",
+    "allow-selftest-calls",
+    "allow-selftest-report",
+    "core:event:allow-listen",
+    "core:event:allow-unlisten"
+  ]
+}

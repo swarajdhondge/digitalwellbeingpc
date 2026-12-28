@@ -1,0 +1,13 @@
+# Insights table (format version 1). Read tests/insights-tables/README.md.
+table: late-night
+about: Two days with 30 minutes or more of screen time after 21:00 give the bedtime insight; a stretch in the morning does not count.
+monday: 20794
+events:
+day 0..3 screen=120m
+seg 0 22:00 45m
+seg 1 21:30 40m
+seg 2 09:00 60m
+expect:
+# 45 and 40 minutes: 85 in all over 2 days, 42 a day (cut down).
+finding late_night days=2 minutes=42 time=21:00
+plan bedtime

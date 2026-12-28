@@ -1,0 +1,17 @@
+# Rules table (format version 1). Read tests/rules-tables/README.md.
+table: winddown-lock-ends-the-cue
+about: A lock inside the window ends the cue (Stop fires Ended); the unlock restores the state and fires nothing, so the cue does not come back.
+vs_2x: Quirk of 2.x kept (WindDownService.Stop and Start(false)); the clear moment is the lock itself in both.
+start_mono: 1075000000
+start_wall: 1797105000000
+start_off: 60
+until_mono: 1083400000
+events:
+call 1075000000 winddown.set enabled=1 start=1260 end=1380
+at 1075000000 wall 1797105000000 off 60 front code "Visual Studio Code"
+repeat 1075000000 1083400000 240000 input
+at 1077400000 wall 1797107400000 off 60 session locked
+at 1078000000 wall 1797108000000 off 60 session unlocked
+expect:
+alert 2026-12-12T21:00:00+01:00 winddown WindDown_NotifyBody settings toast summary_hours=0 summary_minutes=10
+clear 2026-12-12T21:30:00+01:00 winddown rule_ended

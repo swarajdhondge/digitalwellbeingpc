@@ -1,0 +1,27 @@
+[Unit]
+Description=Pulse service (full install, one service for this PC)
+Documentation=https://digitalwellbeingpc.com
+After=local-fs.target
+# A normal user cannot stop or edit this unit: it is a system unit owned by root.
+
+[Service]
+Type=simple
+ExecStart=/opt/pulse/pulse-service --system
+# Start again after a failure, also after a kill (the safety check of the full version).
+Restart=always
+RestartSec=2
+# The data folder of the PC is made by the service itself: /var/opt/pulse (mode 0711, files 0600, root only).
+UMask=0077
+# No new rights, and no home folders.
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+# The data folder alone. Not /etc: /etc stays read only.
+ReadWritePaths=/var/opt/pulse
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

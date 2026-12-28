@@ -1,0 +1,23 @@
+# Rules table (format version 1). Read tests/rules-tables/README.md.
+table: focus-back-to-work-and-continue-anyway
+about: Back to work clears the cooldown, so the app warns again at once; Continue anyway counts an override and allows the app for the session.
+vs_2x: Same moments as 2.x for the two buttons; the re-warn comes at once (2.x within 2 s).
+start_mono: 1036000000
+start_wall: 1797066000000
+start_off: 60
+until_mono: 1036360000
+events:
+at 1035990000 wall 1797065990000 off 60 front discord "Discord"
+call 1036000000 category.set app=discord category=entertainment
+call 1036000000 focus.start minutes=25 enforce=warn
+call 1036005000 focus.back app=discord
+call 1036040000 focus.allow app=discord
+call 1036300000 focus.stop
+expect:
+alert 2026-12-12T10:00:00+01:00 focus Notify_DistractingAppBody focus_overlay toast app=Discord time=25:00
+clear 2026-12-12T10:00:05+01:00 focus rule_ended
+alert 2026-12-12T10:00:05+01:00 focus Notify_DistractingAppBody focus_overlay toast app=Discord time=24:55
+clear 2026-12-12T10:00:35+01:00 focus replaced
+alert 2026-12-12T10:00:35+01:00 focus Notify_DistractingAppBody focus_overlay toast app=Discord time=24:25
+clear 2026-12-12T10:00:40+01:00 focus rule_ended
+focus_row 2026-12-12T10:00:00+01:00 2026-12-12T10:05:00+01:00 planned=25 level=0 completed=0 warnings=3 overrides=1

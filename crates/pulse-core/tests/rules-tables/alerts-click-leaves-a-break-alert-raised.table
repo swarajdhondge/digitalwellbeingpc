@@ -1,0 +1,18 @@
+# Rules table (format version 1). Read tests/rules-tables/README.md.
+table: alerts-click-leaves-a-break-alert-raised
+about: A click on the break alert opens the overlay and does not clear the alert; the snooze still works after the click.
+vs_2x: 2.x HandleNotificationClick opens the break overlay and the break stays pending; a click on a wind-down or focus alert does not remove the border or the overlay.
+start_mono: 1036000000
+start_wall: 1797066000000
+start_off: 60
+until_mono: 1037700000
+events:
+call 1036000000 break.set enabled=1 interval=20
+at 1036000000 wall 1797066000000 off 60 front code "Visual Studio Code"
+repeat 1036000000 1037700000 240000 input
+at 1037250000 wall 1797067250000 off 60 alertclick a1 break break_overlay
+call 1037260000 break.snooze
+expect:
+alert 2026-12-12T10:20:00+01:00 break Break_FollowRule break_overlay toast
+clear 2026-12-12T10:21:00+01:00 break rule_ended
+alert 2026-12-12T10:26:00+01:00 break Break_FollowRule break_overlay toast

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-box-info"
+description = "Enables the box_info command without any pre-configured scope."
+commands.allow = ["box_info"]
+
+[[permission]]
+identifier = "deny-box-info"
+description = "Denies the box_info command without any pre-configured scope."
+commands.deny = ["box_info"]

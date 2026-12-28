@@ -1,0 +1,17 @@
+[package]
+name = "pulse-types"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+# Refuse unknown fields when a message is read. The tests switch it on (the test script runs the crate once
+# with it). A normal build leaves it off: a face must ignore fields it does not know (spec/door.md section B).
+strict = []
+
+[dependencies]
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"

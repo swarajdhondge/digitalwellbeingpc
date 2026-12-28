@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-door-state"
+description = "Enables the door_state command without any pre-configured scope."
+commands.allow = ["door_state"]
+
+[[permission]]
+identifier = "deny-door-state"
+description = "Denies the door_state command without any pre-configured scope."
+commands.deny = ["door_state"]

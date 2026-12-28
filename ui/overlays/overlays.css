@@ -1,0 +1,21 @@
+/* The overlays of the main screen: the break overlay, the
+   focus overlay and the wind-down cue. They are parts of the Pulse window and never show over other programs.
+   The colours come from the variables of the design (pulse.css); the fallbacks are the light theme. */
+.pulse-overlay-scrim { position: fixed; inset: 0; z-index: 900; background: rgba(6, 16, 21, .62); display: grid; place-items: center; }
+.pulse-overlay-scrim[hidden] { display: none; }
+.pulse-overlay-dialog { width: min(440px, 92%); background: var(--surface, #fff); color: var(--ink, #111); border-radius: 18px; padding: 26px 28px; text-align: center; box-shadow: 0 20px 60px rgba(0, 0, 0, .4); }
+.pulse-overlay-dialog h4 { font: 300 26px/1.2 var(--font-display, system-ui, sans-serif); margin: 0 0 8px; }
+.pulse-overlay-dialog p { color: var(--ink2, #444); margin: 0 0 16px; }
+.pulse-overlay-dialog .btns { display: flex; flex-direction: column; gap: 8px; }
+.pulse-overlay-dialog .btn { border: 1px solid var(--line, #ccd); background: var(--surface, #fff); color: inherit; border-radius: var(--r-sm, 8px); padding: 7px 14px; font: inherit; font-weight: 500; cursor: pointer; }
+.pulse-overlay-dialog .btn:hover:not(:disabled) { background: var(--surface2, #f2f4f7); }
+.pulse-overlay-dialog .btn.primary { background: var(--accent, #0b6bcb); color: var(--accent-ink, #fff); border-color: transparent; }
+.pulse-overlay-dialog .btn:disabled { opacity: .5; cursor: default; }
+.pulse-overlay-dialog .link { font-size: 12.5px; color: var(--ink3, #667); margin-top: 10px; text-decoration: underline; background: none; border: 0; cursor: pointer; font-family: inherit; }
+.pulse-overlay-dialog .countdown { font: 200 52px/1 var(--font-display, system-ui, sans-serif); }
+.pulse-overlay-dialog .muted { color: var(--ink3, #667); }
+.pulse-cue { position: fixed; inset: 0; z-index: 800; pointer-events: none; }
+.pulse-cue[hidden] { display: none; }
+.pulse-cue.amber { box-shadow: inset 0 0 90px 14px rgba(245, 158, 11, .55); }
+.pulse-cue.purple { box-shadow: inset 0 0 90px 14px rgba(139, 92, 246, .55); }
+.pulse-cue.dim { box-shadow: inset 0 0 90px 14px rgba(107, 114, 128, .6); }

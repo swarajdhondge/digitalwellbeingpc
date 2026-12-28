@@ -1,7 +1,7 @@
 name: CI
 
-# Runs on every PR into main and every push to main. Fast feedback only —
-# no packaging or publishing happens here (that lives in release.yml).
+# Runs on every PR into main and every push to main. Tests only: no packaging or
+# publishing happens here.
 on:
   pull_request:
     branches: [main]
@@ -17,70 +17,29 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Decide whether the desktop app changed so docs-only PRs do not spend a Windows
-  # runner rebuilding it. Edits to this workflow always run the app job.
-  changes:
+  test:
+    name: Test (Linux)
     runs-on: ubuntu-latest
-    outputs:
-      app: ${{ steps.filter.outputs.app }}
+    timeout-minutes: 60
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
 
-      - name: Classify changed files
-        id: filter
-        shell: bash
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          BEFORE_SHA: ${{ github.event.before }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      - name: Install system packages
         run: |
-          if [[ "$EVENT_NAME" == "pull_request" ]]; then
-            files="$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")"
-          elif git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
-            files="$(git diff --name-only "$BEFORE_SHA" "$GITHUB_SHA")"
-          else
-            files=".github/workflows/ci.yml"
-          fi
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential pkg-config libwebkit2gtk-4.1-dev libgtk-3-dev \
+            libayatana-appindicator3-dev librsvg2-dev libxdo-dev
 
-          app=false
-          while IFS= read -r file; do
-            case "$file" in
-              DigitalWellbeing.sln|digital-wellbeing-app/*|UITests/*|tools/FixtureSeeder/*|tools/ReadmeMedia/*|pulse-cli/*|.github/workflows/ci.yml)
-                app=true
-                ;;
-            esac
-          done <<< "$files"
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        run: rustup toolchain install
 
-          echo "app=$app" >> "$GITHUB_OUTPUT"
-
-  # --------------------------------------------------------------------------
-  # WPF app: build + unit tests (Windows-only, WPF / net9.0-windows).
-  # --------------------------------------------------------------------------
-  app:
-    needs: changes
-    if: needs.changes.outputs.app == 'true'
-    runs-on: windows-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-
-      - name: Setup .NET 9.0
-        uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: '9.0.x'
-
-      - name: Restore
-        run: dotnet restore DigitalWellbeing.sln
-
-      - name: Build
-        run: dotnet build DigitalWellbeing.sln -c Release --no-restore
-
-      - name: Unit tests
-        run: dotnet test digital-wellbeing-app/Tests/Tests.csproj -c Release --no-build
-
-      - name: Command-line tool tests
-        run: dotnet test pulse-cli/Tests/pulse-cli.Tests.csproj -c Release --no-build
+      # The service tests make Unix sockets under the repo; their paths must stay under 100 bytes,
+      # so the tests run from a short path (a bind mount, not a link, so the short path stays).
+      - name: Test
+        run: |
+          sudo mkdir -p /p
+          sudo mount --bind "$GITHUB_WORKSPACE" /p
+          cd /p
+          cargo test --workspace --locked

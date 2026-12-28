@@ -1,0 +1,18 @@
+# Rules table (format version 1). Read tests/rules-tables/README.md.
+table: limits-daily-cap-warn
+about: Limit of 10 minutes a day for one app, Warn, reminder every 15 minutes: the alert comes when the app reaches 10 minutes.
+vs_2x: A5: 2.x checks every 30 s and fires at the first check at or after the cap (old_window). Reminder 15 minutes (IsDueAgain, test Reminder_RepeatsAtTheChosenInterval).
+start_mono: 1036000000
+start_wall: 1797066000000
+start_off: 60
+until_mono: 1037800000
+# Old rule: HasReachedLimit is used >= cap*60 s (AppLimitService.cs:154-156); a limit alert expires after 10 minutes (door E.5).
+events:
+call 1036000000 limit.put app=discord minutes=10 remind=15
+at 1036000000 wall 1797066000000 off 60 front discord "Discord"
+repeat 1036000000 1037800000 240000 input
+expect:
+alert 2026-12-12T10:10:00+01:00 limit Notify_AppLimitWarn limits toast app=Discord
+clear 2026-12-12T10:20:00+01:00 limit expired
+alert 2026-12-12T10:25:00+01:00 limit Notify_AppLimitWarn limits toast app=Discord
+old_window alert limit 2026-12-12T10:10:00+01:00 2026-12-12T10:10:30+01:00

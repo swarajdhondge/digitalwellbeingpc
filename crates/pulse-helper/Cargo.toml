@@ -1,0 +1,52 @@
+[package]
+name = "pulse-helper"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "pulse_helper"
+path = "src/lib.rs"
+
+[[bin]]
+name = "pulse-helper"
+path = "src/main.rs"
+
+[dependencies]
+pulse-door-client = { path = "../pulse-door-client" }
+pulse-sys = { path = "../pulse-sys" }
+pulse-texts = { path = "../pulse-texts" }
+pulse-types = { path = "../pulse-types" }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+pulse-sys-linux = { path = "../pulse-sys-linux" }
+
+[target.'cfg(not(any(target_os = "linux", target_os = "macos")))'.dependencies]
+# Windows (the hook words of Update.exe, the version) and the build for any other system.
+pulse-update = { path = "../pulse-update" }
+
+[target.'cfg(windows)'.dependencies]
+pulse-sys-windows = { path = "../pulse-sys-windows" }
+# Raw C bindings only: the session mutex and the session number. The pipe is in pulse-door-client.
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_Storage_FileSystem",
+    "Win32_System_IO",
+    "Win32_System_Pipes",
+    "Win32_System_RemoteDesktop",
+    "Win32_System_Threading",
+] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+pulse-sys-macos = { path = "../pulse-sys-macos" }
+
+# The Pulse icon and the version (3.0.0) in the file properties of pulse-helper.exe. The crate pulse-service already uses (Cargo.lock), so nothing new is downloaded.
+[build-dependencies]
+tauri-winres = "0.3.7"

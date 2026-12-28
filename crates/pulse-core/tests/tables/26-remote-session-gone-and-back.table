@@ -1,0 +1,27 @@
+# Counting table (format version 1). Read tests/tables/README.md.
+table: 26-remote-session-gone-and-back
+about: A remote session disconnects and connects again: the same as lock and unlock.
+tolerance_ms: 0
+vs_2x: same numbers; the screen total of 2.x is up to 1 s lower at the stop
+# core starts at local 2026-12-12 09:00:00
+start_mono: 100000000
+start_wall: 1797062400000
+start_off: 60
+# the core stops at local 2026-12-12 09:30:00
+until_mono: 101800000
+timer: on
+events:
+# Old rules: ConsoleDisconnect and RemoteDisconnect pause; ConsoleConnect and RemoteConnect resume (App.xaml.cs:321-345).
+# local time of this line: 2026-12-12 09:00:00 (offset +60 min)
+at 100000000 wall 1797062400000 off 60 front code "Visual Studio Code"
+# local time of this line: 2026-12-12 09:10:00 (offset +60 min)
+at 100600000 wall 1797063000000 off 60 session remote_off
+# local time of this line: 2026-12-12 09:20:00 (offset +60 min)
+at 101200000 wall 1797063600000 off 60 session remote_on
+expect:
+screen 2026-12-12 1200
+screen_row 2026-12-12T09:00:00+01:00 2026-12-12T09:10:00+01:00
+screen_row 2026-12-12T09:20:00+01:00 2026-12-12T09:30:00+01:00
+app_row code 2026-12-12T09:00:00+01:00 2026-12-12T09:10:00+01:00
+app_row code 2026-12-12T09:20:00+01:00 2026-12-12T09:30:00+01:00
+app_secs 2026-12-12 code 1200

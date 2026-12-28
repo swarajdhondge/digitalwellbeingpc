@@ -1,0 +1,29 @@
+# Counting table (format version 1). Read tests/tables/README.md.
+table: 11-forward-clock-jump
+about: The clock jumps forward one hour while an app is in front: the jump is not credited.
+tolerance_ms: 0
+vs_2x: A4: 2.x screen time credits 1 s for the jump; the app total is 150 s in both
+# core starts at local 2026-12-12 09:58:00
+start_mono: 100000000
+start_wall: 1797065880000
+start_off: 60
+# the core stops at local 2026-12-12 10:00:30
+until_mono: 100150000
+timer: on
+events:
+# Old tests: AppUsage_ForwardClockJump_IsNotCreditedToTheRunningApp (total 150 s: 120 s before the jump, 30 s after) and
+# ScreenTime_ForwardClockJump_CreditsOneTickNotTheJump (2.x credits one tick, 1 s, for the jump).
+# Pulse 3: the rows are closed at the jump with the clock flag; the monotonic time that passed is credited, the jump is not.
+# The jump itself adds 0 s, not 1 s (at most 1 s is allowed by).
+# local time of this line: 2026-12-12 09:58:00 (offset +60 min)
+at 100000000 wall 1797065880000 off 60 front notepad "Notepad"
+# at the monotonic time of 10:00:00 the wall clock goes from 10:00:00 to 11:00:00
+# local time of this line: 2026-12-12 10:00:00 (offset +60 min)
+at 100120000 wall 1797066000000 off 60 clockjump 1797069600000
+expect:
+screen 2026-12-12 150
+screen_row 2026-12-12T09:58:00+01:00 2026-12-12T10:00:00+01:00 clock
+screen_row 2026-12-12T11:00:00+01:00 2026-12-12T11:00:30+01:00
+app_row notepad 2026-12-12T09:58:00+01:00 2026-12-12T10:00:00+01:00 clock
+app_row notepad 2026-12-12T11:00:00+01:00 2026-12-12T11:00:30+01:00
+app_secs 2026-12-12 notepad 150

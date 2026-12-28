@@ -1,0 +1,11 @@
+# Insights table (format version 1). Read tests/insights-tables/README.md.
+table: no-focus
+about: Four days of 6 hours or more, one of them with a focus session, leave 3 days with none: the focus insight.
+monday: 20794
+events:
+day 0..3 screen=400m
+day 4 screen=100m
+focus 3
+expect:
+finding no_focus days=3 of=4
+plan focus_session

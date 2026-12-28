@@ -1,0 +1,31 @@
+# Counting table (format version 1). Read tests/tables/README.md.
+table: 14-time-zone-change
+about: The time zone changes from +01:00 to +02:00 while an app is in front: one row has one offset, so the rows close.
+tolerance_ms: 0
+vs_2x: A9 and data-format 4.5: 2.x has no zone; compare the totals only (2.x sees the change as a clock change)
+# core starts at local 2026-12-12 22:30:00
+start_mono: 100000000
+start_wall: 1797111000000
+start_off: 60
+# the core stops at local 2026-12-12 23:30:00 +01:00 (= 2026-12-13 00:30:00 +02:00)
+until_mono: 103600000
+timer: on
+events:
+# Rule: data-format 4.5, an offset change closes every open row with the clock flag and opens new rows with the new offset.
+# Old rule: SystemEvents.TimeChanged calls HandleTimeChanged and FlushCurrentSession (MainWindow.xaml.cs:1176-1189).
+# The core never computes an offset: the service gives it (here: the off field of each line).
+# At 23:00:00 +01:00 (22:00 UTC) the zone becomes +02:00: local time 00:00:00 on the next day. The second row belongs to the next local day.
+# local time of this line: 2026-12-12 22:30:00 (offset +60 min)
+at 100000000 wall 1797111000000 off 60 front code "Visual Studio Code"
+# the zone is now +02:00
+# local time of this line: 2026-12-12 23:00:00 (offset +120 min)
+at 101800000 wall 1797112800000 off 120 session timezone
+expect:
+screen 2026-12-12 1800
+screen 2026-12-13 1800
+screen_row 2026-12-12T22:30:00+01:00 2026-12-12T23:00:00+01:00 clock
+screen_row 2026-12-13T00:00:00+02:00 2026-12-13T00:30:00+02:00
+app_row code 2026-12-12T22:30:00+01:00 2026-12-12T23:00:00+01:00 clock
+app_row code 2026-12-13T00:00:00+02:00 2026-12-13T00:30:00+02:00
+app_secs 2026-12-12 code 1800
+app_secs 2026-12-13 code 1800

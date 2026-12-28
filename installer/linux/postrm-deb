@@ -1,0 +1,22 @@
+#!/bin/sh
+# The start-at-login file is written by the service in the home of each user, so the package does not own it (a package cannot own
+# a file in a home). Every removal takes away the ones that start /opt/pulse. A file for another program stays.
+set -u
+case "${1:-}" in
+    remove|purge)
+        for home in /root /home/*; do
+            f="$home/.config/autostart/pulse.desktop"
+            [ -f "$f" ] && grep -q '/opt/pulse/' "$f" && rm -f "$f"
+        done
+        ;;
+esac
+# "Remove everything": `apt purge` takes the data too. `apt remove` keeps it.
+if [ "${1:-}" = purge ]; then
+    rm -rf /var/opt/pulse
+    # the install choice an admin wrote before the install; the folder /etc/pulse can belong to another program, it stays
+    rm -f /etc/pulse/install-mode
+    for home in /root /home/*; do
+        [ -d "$home" ] && rm -rf "$home/.local/share/pulse"
+    done
+fi
+exit 0

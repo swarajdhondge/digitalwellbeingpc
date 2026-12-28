@@ -1,0 +1,40 @@
+# Counting table (format version 1). Read tests/tables/README.md.
+table: 05-idle-with-sound-background-app-plays
+about: Idle past 300 s while another app plays sound: screen time keeps counting, the app row of the front app ends.
+tolerance_ms: 0
+vs_2x: A1 to A3: 2.x sees the end of the sound, the notice and the return up to 1 s later, at its next tick
+# core starts at local 2026-12-12 09:00:00
+start_mono: 100000000
+start_wall: 1797062400000
+start_off: 60
+# the core stops at local 2026-12-12 09:30:00
+until_mono: 101800000
+timer: on
+events:
+# Old rules: screen time uses "any sound" (ActivityDetector.IsPassivelyConsuming); app time uses "the front app is the source"
+# (IsForegroundConsuming: "audio from a background app must not keep crediting whatever window happens to be in front").
+# local time of this line: 2026-12-12 09:00:00 (offset +60 min)
+at 100000000 wall 1797062400000 off 60 front code "Visual Studio Code"
+# local time of this line: 2026-12-12 09:00:00 (offset +60 min)
+at 100000000 wall 1797062400000 off 60 input
+# spotify, not the front app, plays sound
+# local time of this line: 2026-12-12 09:01:00 (offset +60 min)
+at 100060000 wall 1797062460000 off 60 sound 0.4 1 speakers spotify
+# the sound stops
+# local time of this line: 2026-12-12 09:10:00 (offset +60 min)
+at 100600000 wall 1797063000000 off 60 sound 0 0 speakers
+# the user returns
+# local time of this line: 2026-12-12 09:20:00 (offset +60 min)
+at 101200000 wall 1797063600000 off 60 input
+# the user keeps working: no gap of 300 s from here to the end
+# local time of this line: 2026-12-12 09:24:00 (offset +60 min)
+at 101440000 wall 1797063840000 off 60 input
+# local time of this line: 2026-12-12 09:28:00 (offset +60 min)
+at 101680000 wall 1797064080000 off 60 input
+expect:
+screen 2026-12-12 1200
+screen_row 2026-12-12T09:00:00+01:00 2026-12-12T09:10:00+01:00
+screen_row 2026-12-12T09:20:00+01:00 2026-12-12T09:30:00+01:00
+app_row code 2026-12-12T09:00:00+01:00 2026-12-12T09:05:00+01:00
+app_row code 2026-12-12T09:20:00+01:00 2026-12-12T09:30:00+01:00
+app_secs 2026-12-12 code 900

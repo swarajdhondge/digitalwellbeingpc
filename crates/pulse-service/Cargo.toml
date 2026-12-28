@@ -1,0 +1,108 @@
+[package]
+name = "pulse-service"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+# A development build: the test update feed (`PULSE_TEST_MODE=1` and `PULSE_TEST_UPDATE_FEED`) and the uninstall
+# choice of a test work. A release build has neither.
+dev-feed = ["pulse-update/dev-feed"]
+# The Microsoft Store build of the light version (the Store gets only the light version). The Store updates the app, so
+# Velopack self-update is off (`update.status` says `store`), and the light-to-full offer never runs or downloads an installer (Store policy
+# 10.2.9 and 10.2.10.1): the Settings page opens the download page in the browser instead. Built by the test script.
+store = []
+# Parked for 3.1: linking PCs (stage 6) and the account with our server. Both are OFF by default: the
+# door answers `not_available`, no way is opened and no call leaves the PC. `accounts` needs `linking`.
+linking = []
+accounts = ["linking"]
+
+[lib]
+name = "pulse_service"
+path = "src/lib.rs"
+
+[[bin]]
+name = "pulse-service"
+path = "src/main.rs"
+
+# The main program of the Velopack package: the click on the Start menu entry and the work of the installer hooks.
+[[bin]]
+name = "pulse-app"
+path = "src/bin/pulse-app.rs"
+
+[[example]]
+name = "insights_probe"
+path = "tests/insights_reference/insights_probe.rs"
+
+[dependencies]
+pulse-core = { path = "../pulse-core" }
+pulse-http = { path = "../pulse-http" }
+pulse-link = { path = "../pulse-link" }
+pulse-link-ways = { path = "../pulse-link-ways" }
+pulse-store = { path = "../pulse-store" }
+pulse-sys = { path = "../pulse-sys" }
+pulse-types = { path = "../pulse-types" }
+pulse-texts = { path = "../pulse-texts" }
+pulse-update = { path = "../pulse-update" }
+# The JSON of the door. The door uses no async runtime: one thread for each part of a
+# connection and one thread for the core (see the project notes).
+serde = "1.0.230"
+serde_json = "1.0.157"
+# The slow hash of the family PIN. Pure Rust; no default features: the service makes its own
+# salt, so it needs neither the PHC strings nor a random source of this crate.
+argon2 = { version = "0.6", default-features = false, features = ["alloc"] }
+# The local web address of developer mode: `axum` (MIT) and `tokio`
+# (MIT, already used by `pulse-cli`), on one thread of their own (`src/bridge.rs`). Nothing else of the service is async.
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
+tokio = { version = "1.54.2", features = ["rt", "net", "sync", "time", "macros"] }
+
+# Raw C bindings only: the named pipe, the identity of the caller, the clocks and the zone offset.
+# The icon of the Windows programs (pulse-app.exe is what the Start Menu shortcut points at). The same crate and version that tauri-build of the
+# shell already uses (Cargo.lock), so nothing new is downloaded.
+[build-dependencies]
+tauri-winres = "0.3.7"
+
+[target.'cfg(windows)'.dependencies]
+pulse-door-client = { path = "../pulse-door-client" }
+# Only for the Store package: is the program in a package, and its startup task.
+pulse-sys-windows = { path = "../pulse-sys-windows" }
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_Security_Cryptography",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_Environment",
+    "Win32_System_IO",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Pipes",
+    "Win32_System_Registry",
+    "Win32_System_RemoteDesktop",
+    "Win32_System_Services",
+    "Win32_System_Threading",
+    "Win32_System_Time",
+    "Win32_System_WindowsProgramming",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+# macOS: the door client says `hello` to the new service (the update step of the full install).
+[target.'cfg(target_os = "macos")'.dependencies]
+pulse-door-client = { path = "../pulse-door-client" }
+
+[dev-dependencies]
+# Makes the 2.x fixture folders of the import tests. The same crate and features as `pulse-store` (the library comes from there).
+rusqlite = { version = "0.44.0", default-features = false, features = ["backup"] }
+# Makes the zip files of the backup tests (a Pulse 2.x backup zip, a zip with a changed byte). Same crate and features as `pulse-store`.
+zip = { version = "9.9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
+# Linux: the autostart file of the user comes from the Linux system part (wired by).
+[target.'cfg(target_os = "linux")'.dependencies]
+pulse-sys-linux = { path = "../pulse-sys-linux" }
+# pulse-app asks whether the system door answers on every system.
+pulse-door-client = { path = "../pulse-door-client" }

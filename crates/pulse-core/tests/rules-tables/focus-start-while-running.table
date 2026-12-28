@@ -1,0 +1,16 @@
+# Rules table (format version 1). Read tests/rules-tables/README.md.
+table: focus-start-while-running
+about: A new session ends the old one as not completed; the new one runs to its end.
+vs_2x: Same as 2.x (FS:190-194); the end of the countdown is at the due moment, 2.x at the next 1 s tick.
+start_mono: 1036000000
+start_wall: 1797066000000
+start_off: 60
+until_mono: 1037800000
+events:
+at 1035990000 wall 1797065990000 off 60 front code "Visual Studio Code"
+call 1036000000 focus.start minutes=25
+call 1036300000 focus.start minutes=15
+expect:
+focus_row 2026-12-12T10:00:00+01:00 2026-12-12T10:05:00+01:00 planned=25 level=0 completed=0 warnings=0 overrides=0
+focus_row 2026-12-12T10:05:00+01:00 2026-12-12T10:20:00+01:00 planned=15 level=0 completed=1 warnings=0 overrides=0
+cue 2026-12-12T10:20:00+01:00 focus_completed

@@ -1,0 +1,19 @@
+[package]
+name = "pulse-link"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+pulse-store = { path = "../pulse-store" }
+# The same SQLite binding as pulse-store (no new library): the link tables live in the same file.
+rusqlite = { version = "0.44.0", default-features = false }
+serde_json = "1.0.157"
+# Crypto of spec/linking.md section 19, one note each in the project notes
+# HPKE (RFC 9180): suite 1 only (X25519, HKDF-SHA256, ChaCha20-Poly1305). No default features: no ML-KEM, no X-Wing, no SHAKE.
+hpke = { version = "0.15.3", default-features = false, features = ["alloc", "getrandom", "x25519", "chacha", "hkdfsha2"] }
+# Ed25519 (RFC 8032).
+ed25519-dalek = "3.0.0"

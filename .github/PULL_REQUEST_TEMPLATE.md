@@ -13,7 +13,7 @@
 
 ## Checklist
 
-- [ ] Unit tests pass (`dotnet test digital-wellbeing-app/Tests/Tests.csproj`)
+- [ ] Unit tests pass (`cargo test --workspace --locked`)
 - [ ] Added or updated a test for this change
 - [ ] I ran the app and tried this change myself (steps above)
 - [ ] No unrelated changes, build output or installers
