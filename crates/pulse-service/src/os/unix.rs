@@ -522,10 +522,26 @@ mod tests {
         let first = dir.join("pulsekeepa");
         std::fs::copy("/bin/sleep", &first).unwrap();
         let mut child = std::process::Command::new(&first).arg("30").spawn().unwrap();
+        // Wait until the child runs the copied program (right after the spawn it can still be the test program).
+        for _ in 0..60 {
+            if processes().into_iter().any(|p| p.pid == child.id() && p.exe.ends_with("pulsekeepa")) {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(50));
+        }
         let mut second: Option<std::process::Child> = None;
         let held = [Held { app: AppKey::new("pulsekeepa").unwrap(), name: "pulsekeepa".into(), reason: HoldReason::Limit }];
         let listing = |pid: u32| -> (String, Vec<String>) {
-            let p = processes().into_iter().find(|p| p.pid == pid).expect("the process is listed");
+            // A fresh child can be missing from the list for a moment (exec not done yet): wait up to 3 s.
+            let mut found = None;
+            for _ in 0..60 {
+                found = processes().into_iter().find(|p| p.pid == pid && !p.exe.is_empty());
+                if found.is_some() {
+                    break;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(50));
+            }
+            let p = found.expect("the process is listed");
             (pulse_core::identity::normalize_key(Some(&p.exe)), p.ids)
         };
         let mut r = Recognizer::new();
