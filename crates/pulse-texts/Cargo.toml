@@ -17,4 +17,4 @@ serde_json = "1.0.157"
 
 # Raw C bindings only: the display language of Windows.
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Globalization"] }
+windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_Globalization"] }

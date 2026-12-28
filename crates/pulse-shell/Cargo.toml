@@ -41,7 +41,7 @@ webkit2gtk = { version = "3", features = ["v2_40"] }
 
 # Raw C bindings only: the one-instance lock of the shell (a named mutex).
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Threading"] }
+windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_System_Threading"] }
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }

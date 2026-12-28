@@ -69,7 +69,7 @@ tauri-winres = "0.3.7"
 pulse-door-client = { path = "../pulse-door-client" }
 # Only for the Store package: is the program in a package, and its startup task.
 pulse-sys-windows = { path = "../pulse-sys-windows" }
-windows-sys = { version = "0.61", features = [
+windows-sys = { version = "0.101", features = [
     "Win32_Foundation",
     "Win32_Graphics_Gdi",
     "Win32_Security",
