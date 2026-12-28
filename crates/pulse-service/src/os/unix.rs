@@ -529,6 +529,11 @@ mod tests {
             }
             std::thread::sleep(std::time::Duration::from_millis(50));
         }
+        // Some systems ship `sleep` as one multi-call program that refuses another name and ends at once: nothing to test there.
+        if let Ok(Some(_)) = child.try_wait() {
+            eprintln!("skipped: a copy of /bin/sleep does not keep running under another name on this system");
+            return;
+        }
         let mut second: Option<std::process::Child> = None;
         let held = [Held { app: AppKey::new("pulsekeepa").unwrap(), name: "pulsekeepa".into(), reason: HoldReason::Limit }];
         let listing = |pid: u32| -> (String, Vec<String>) {
