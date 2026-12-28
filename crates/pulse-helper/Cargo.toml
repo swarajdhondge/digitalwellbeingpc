@@ -33,7 +33,7 @@ pulse-update = { path = "../pulse-update" }
 [target.'cfg(windows)'.dependencies]
 pulse-sys-windows = { path = "../pulse-sys-windows" }
 # Raw C bindings only: the session mutex and the session number. The pipe is in pulse-door-client.
-windows-sys = { version = "0.61", features = [
+windows-sys = { version = "0.101", features = [
     "Win32_Foundation",
     "Win32_Security",
     "Win32_Security_Authorization",

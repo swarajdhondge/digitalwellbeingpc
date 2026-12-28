@@ -30,4 +30,4 @@ path = "src/bin/pulse-sign.rs"
 
 # Raw C bindings only: clearing the inherit flag of the standard handles before a start (src/detach.rs).
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Console"] }
+windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_System_Console"] }
