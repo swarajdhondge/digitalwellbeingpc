@@ -35,5 +35,11 @@ jobs:
       - name: Install the Rust toolchain from rust-toolchain.toml
         run: rustup toolchain install
 
+      # The service tests make Unix sockets under the repo; their paths must stay under 100 bytes,
+      # so the tests run from a short path (a bind mount, not a link, so the short path stays).
       - name: Test
-        run: cargo test --workspace --locked
+        run: |
+          sudo mkdir -p /p
+          sudo mount --bind "$GITHUB_WORKSPACE" /p
+          cd /p
+          cargo test --workspace --locked
