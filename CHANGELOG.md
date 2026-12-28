@@ -1,5 +1,29 @@
 # Changelog
 
+## [v3.0.0] - 2026-12-28
+
+Pulse for Windows, macOS and Linux, with new screens.
+
+**If you use Pulse 2.x:** Pulse updates itself to 3.0 (Store users get it from the Store). On the first start Pulse 3.0 copies your history. The old 2.x folder is never changed or deleted, and you can go back to 2.6: see the README.
+
+### Features
+- **Windows, macOS and Linux.** Pulse now runs on all three. Windows 10 and 11, macOS 13 or newer (not notarized: the README has the steps for the first start), Ubuntu 22.04+, Debian 12+ and Fedora 40+ (`.deb` and `.rpm`).
+- **New screens** in 14 languages, with app icons next to app names.
+- **Light and full version.** The light version (Store or `Setup.exe`) needs no admin rights. The full version (`Pulse-full.msi` on Windows, `sudo /opt/pulse/pulse-full on` on Linux) runs one service for the whole PC, so a limit set by an admin cannot be switched off by a normal user. On Windows, the light version asks once whether to switch to the full version.
+- **AI through MCP.** `pulse mcp` serves your numbers to AI tools. It only reads. When an AI asks for a change (a limit, more time, dropping a limit), nothing changes until you say yes in Pulse.
+- **A bigger command line.** `pulse` now also covers controls, limits, bedtime, breaks, focus sessions, insights and `pulse export --for-pulse-2`.
+- **Family mode** (full version, admin only). An admin picks a child's standard account and a 6-digit PIN. The rules are locked: changing one needs the PIN, and the child can see every rule and who set it. A lost PIN can be reset by an admin of the PC.
+- **Your data is locked on disk.** The data file is encrypted with a key kept in Pulse's own folder. This stops casual looking. It does not stop an admin of the PC.
+
+### Changes
+- **Updates.** Windows and macOS read the latest GitHub release over HTTPS and install a package only when its signature matches the key built into Pulse. Linux does not update itself: Settings shows "Update available" and opens the release page. The Store version updates through the Store.
+- **Data folders.** Windows light version: `%LocalAppData%\Pulse3` (the 2.x folder `%LocalAppData%\Pulse` is left alone). Full version: `C:\ProgramData\Pulse`. macOS: `~/Library/Application Support/Pulse`. Linux: `~/.local/share/pulse`, and `/var/opt/pulse` for the full version.
+- **The `Setup.exe` and `.msi` are not code-signed**, as before. Windows may say "Windows protected your PC": More info, then Run anyway.
+- **Website time** is still Windows only and off by default. It reads the address bar of the front browser and keeps only the host name.
+
+### Tested on
+- Tested on Windows 11 and 10, macOS 26 (Apple silicon, Intel apps through Rosetta), Ubuntu 22.04 and 24.04, Debian 12 and Fedora 44. The older versions named above are minimums that were not tried.
+
 ## [v2.6.0] - 2026-12-12
 
 You choose how Pulse updates itself.

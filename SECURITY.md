@@ -2,26 +2,23 @@
 
 ## Data safety statement
 
-Pulse — DigitalWellbeingPC is designed to be private by construction. **All data
-stays local** on your device in a SQLite database under your user profile. There
-are no accounts, no cloud sync, no telemetry, and no remote data collection. The
-only outbound network call is an optional update check against the public GitHub
-Releases API (GitHub build only; the Microsoft Store build updates via the
-Store). See [PRIVACY.md](PRIVACY.md) for details.
+Pulse (DigitalWellbeingPC) is designed to be private by construction. **All data stays local** on your device, in a locked file in Pulse's own folder. There are no accounts, no cloud sync, no telemetry and no remote data collection. The only outbound network call is the update check against the latest release page of this repository on GitHub (HTTPS only; the Microsoft Store version updates through the Store). On Windows and macOS an update package is installed only when its Ed25519 signature is good for the key built into Pulse. See [PRIVACY.md](PRIVACY.md) for details.
+
+The full version runs one service for the whole PC with admin rights (SYSTEM on Windows, root on Linux). Its limits hold against a normal user. An admin of the PC can always remove Pulse and can reach its data.
 
 ## Supported versions
 
-Security fixes are applied to the latest released version. Please update to the
-newest release before reporting an issue.
+Security fixes are applied to the latest released version. Please update to the newest release before reporting an issue.
 
 | Version | Supported |
 |---|---|
-| 2.4.x (latest) | ✅ |
-| < 2.4 | ❌ |
+| 3.0.x (latest) | ✅ |
+| < 3.0 | ❌ |
+
 
 ## Reporting a vulnerability
 
-Please report security vulnerabilities **privately** — do not open a public
+Please report security vulnerabilities **privately**: do not open a public
 issue for anything exploitable.
 
 - Preferred: use GitHub's **[Private vulnerability reporting](https://github.com/swarajdhondge/digitalwellbeingpc/security/advisories/new)**
@@ -33,7 +30,7 @@ Please include:
 
 - A description of the vulnerability and its impact.
 - Steps to reproduce (proof-of-concept if possible).
-- Affected version and your environment (Windows version, build channel).
+- Affected version and your environment (operating system and version, and which build: Store, Setup.exe, MSI, dmg, deb or rpm).
 
 ### What to expect
 
