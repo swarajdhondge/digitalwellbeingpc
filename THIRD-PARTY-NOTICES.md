@@ -1,6 +1,6 @@
 # Third-Party Notices
 
-Pulse 3.0 is free to use. The code in this repository is Pulse 2.x, licensed under the GNU General Public License v3.0 (see [LICENSE](LICENSE)). This file lists the third-party software inside the Pulse 3.0 programs and its licences.
+Pulse 3.0 is free to use. The code in this repository is Pulse 2.x, licensed under the GNU General Public License v3.0 (see [LICENSE](LICENSE)).
 
 This file lists the outside software that is inside the Pulse 3.0 programs (Windows, macOS and Linux), with the licence of each and the licence texts that those licences ask us to pass on. Each part is used under its own licence.
 
