@@ -1,6 +1,6 @@
 # Changelog
 
-## [v3.0.0] - TODO(launch day: write the date, YYYY-MM-DD)
+## [v3.0.0] - 2026-12-28
 
 Pulse for Windows, macOS and Linux, with new screens.
 

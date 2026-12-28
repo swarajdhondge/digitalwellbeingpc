@@ -1,6 +1,6 @@
 # Privacy Policy
 
-_Last updated: TODO(launch day: write the date)_
+_Last updated: 2026-12-28_
 
 **Pulse (DigitalWellbeingPC)** ("Pulse", "the app") is a privacy-first app for Windows, macOS and Linux. This policy says exactly what data the app handles. The short version: **everything stays on your computer.**
 

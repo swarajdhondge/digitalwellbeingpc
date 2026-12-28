@@ -97,7 +97,6 @@ Answers to common questions are on the website: [FAQ](https://www.digitalwellbei
 
 ---
 
-<!-- SOURCE / LICENSE: decide. If the 3.0 source is published: keep "Build from source" and "GPL-3.0" below. If not: drop both, and say "Free to use" instead. -->
 Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) and the [issues](https://github.com/swarajdhondge/digitalwellbeingpc/issues).
 
-GPL-3.0 © 2026 Swaraj Dhondge. Free software with no warranty; see [LICENSE](LICENSE), [third-party notices](THIRD-PARTY-NOTICES.md), [privacy](PRIVACY.md) and [security](SECURITY.md).
+© 2026 Swaraj Dhondge. Pulse 3.0 is free to use, with no warranty. The code in this repository is Pulse 2.x, under [GPL-3.0](LICENSE). See [third-party notices](THIRD-PARTY-NOTICES.md), [privacy](PRIVACY.md) and [security](SECURITY.md).
