@@ -529,8 +529,11 @@ mod tests {
             }
             std::thread::sleep(std::time::Duration::from_millis(50));
         }
-        // Some systems ship `sleep` as one multi-call program that refuses another name and ends at once: nothing to test there.
-        if let Ok(Some(_)) = child.try_wait() {
+        // Some systems ship `sleep` as one multi-call program that refuses another name and ends at once, and some build
+        // machines hide the program path of a process: nothing to test there.
+        let seen = processes().into_iter().any(|p| p.pid == child.id() && p.exe.ends_with("pulsekeepa"));
+        if !seen || matches!(child.try_wait(), Ok(Some(_))) {
+            let _ = child.kill();
             eprintln!("skipped: a copy of /bin/sleep does not keep running under another name on this system");
             return;
         }
