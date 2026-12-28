@@ -6,6 +6,8 @@ on:
   push:
     tags:
       - 'v*.*.*'
+      # 3.x is published by tools/release/publish with its own files; this 2.x build must not touch it.
+      - '!v3.*'
   # Build-only dry run: builds and uploads the artifact, never publishes or signs.
   workflow_dispatch:
     inputs:
