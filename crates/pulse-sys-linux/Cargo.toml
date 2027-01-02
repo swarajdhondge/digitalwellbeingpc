@@ -18,7 +18,7 @@ pulse-texts = { path = "../pulse-texts" }
 # D-Bus only (zbus for the Linux D-Bus calls). The C calls (clock, time zone, timer) are declared by
 # hand, as in the service and the door client (decision: no `libc` crate).
 [target.'cfg(target_os = "linux")'.dependencies]
-zbus = "5"
+zbus = "6"
 # KDE idle notices: the Wayland protocol ext-idle-notify-v1 (approved by the with the card).
 wayland-client = "0.31"
 # Sound: the PulseAudio protocol in plain Rust (MIT, no system library; PipeWire answers it).
